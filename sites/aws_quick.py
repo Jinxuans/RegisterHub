@@ -81,6 +81,15 @@ class AwsQuickAdapter(BaseSiteAdapter):
     # to deliver (bad IP reputation / blocked mailbox domain).
     TES_BLOCKED = "Request was blocked by TES"
 
+    # Client-side validation on the profile form: the email it holds is empty or
+    # malformed, so Continue never leaves the step.
+    EMAIL_INVALID_MARKERS = (
+        "this email is not valid",
+        "此电子邮件无效",
+        "电子邮件地址无效",
+        "邮箱地址无效",
+    )
+
     def __init__(self, page, context, config=None):
         super().__init__(page, context, config)
         self.mail_client: Optional[MailClient] = None
@@ -321,6 +330,20 @@ class AwsQuickAdapter(BaseSiteAdapter):
                 f"当前 URL: {self.page.url}",
             )
 
+        # `#/signup/enter-email` has two variants on the profile host: the summary
+        # (email shown as text + "Change") and an editable form (Email + Name).
+        # The editable one renders with an empty email, so submitting the name
+        # alone fails validation with "This email is not valid".
+        email_field = self._wait_visible([self.EMAIL_INPUT, 'input[type="email"]'], timeout=1500)
+        if email_field is not None:
+            try:
+                current = (email_field.input_value() or "").strip()
+            except Exception:
+                current = ""
+            if current != identity["email"]:
+                print(f"[*] [AWS Quick] 姓名页邮箱为空，补填: {identity['email']}")
+                human_type(self.page, email_field, identity["email"])
+
         print(f"[*] [AWS Quick] 填写显示姓名: {identity['full_name']}")
         human_type(self.page, name_input, identity["full_name"])
 
@@ -356,6 +379,12 @@ class AwsQuickAdapter(BaseSiteAdapter):
     def _await_otp_dispatch(self) -> None:
         """Wait for /api/send-otp; cool down and retry when TES blocks the send."""
         for attempt in range(1, 4):
+            if self._email_field_invalid():
+                raise QuickSignupError(
+                    "profile_name",
+                    "profile 页邮箱校验未通过（This email is not valid）",
+                    f"当前 URL: {self.page.url} | 邮箱未被表单接受，验证码从未发出。",
+                )
             verdict = self._wait_otp_verdict(40)
             if verdict == "dispatched":
                 self._set_stage("otp_dispatched")
@@ -1114,10 +1143,24 @@ class AwsQuickAdapter(BaseSiteAdapter):
             self.page.wait_for_timeout(2500)
         return len(self._page_text().strip()) >= 40
 
+    def _email_field_invalid(self) -> bool:
+        """Whether the profile form rejected the email it was given."""
+        low = self._page_text().lower()
+        return any(marker in low for marker in self.EMAIL_INVALID_MARKERS)
+
     def _wait_submit_button(self, timeout: int = 15000):
         """Language-independent submit lookup (AWS localizes button labels)."""
         deadline = time.time() + timeout / 1000.0
         while time.time() < deadline:
+            # Explicit AWS test ids first: the cookie banner's Accept/Decline are
+            # also `button[type=submit]` and would otherwise win by DOM order.
+            for selector in (self.NEXT_BUTTON, '[data-testid="test-primary-button"]'):
+                loc = self.page.locator(selector).first
+                try:
+                    if loc.count() > 0 and loc.is_visible():
+                        return loc
+                except Exception:
+                    continue
             buttons = self.page.locator('button[type="submit"], input[type="submit"]')
             for i in range(buttons.count()):
                 btn = buttons.nth(i)

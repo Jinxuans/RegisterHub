@@ -4,6 +4,19 @@
 
 ---
 
+## [未发布] - 2026-12-12（aws_quick 适配 profile 姓名页的新表单变体）
+
+### 修复
+- **`sites/aws_quick.py` 姓名步骤**：`profile.aws.amazon.com` 的 `#/signup/enter-email` 现在存在两种渲染形态——邮箱只读摘要（邮箱文本 + `Change`）与可编辑表单（Email + Name）。后者渲染时邮箱为空，旧逻辑只填姓名后提交，被客户端校验拦下（`This email is not valid`），最终被误报为「验证码下发失败」并空转约两分钟。现在提交前会检测可编辑邮箱框并在值不符时补填。
+- **提交按钮定位**：`_wait_submit_button()` 优先匹配 AWS 显式 `data-testid`（`signup-next-button` / `test-primary-button`），避免 cookie 横幅的 `Accept`/`Decline`（同为 `button[type=submit]`）在 DOM 顺序上抢先命中。
+- **失败归因**：`_await_otp_dispatch()` 在重试前先检测邮箱校验错误，直接以 `profile_name` 阶段报错，不再把表单校验失败记成 OTP 下发失败。
+
+### 质量验证
+- 新增 `tests/test_aws_quick_profile_step.py`（Playwright Chromium 夹具，复现可编辑表单变体），全量 `pytest tests/ -q` **124/124 通过**。
+- CI 增加 `playwright install chromium` 步骤，浏览器级回归不再被跳过。
+
+---
+
 ## [v1.5.0] - 2026-12-08（AI 会话分叉回溯、验证码可见性诊断与同出口代理辅助）
 
 ### 核心新增
