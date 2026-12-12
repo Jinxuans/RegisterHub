@@ -31,6 +31,14 @@
       "supply": "private_first",
       "proxy": null,
       "max_orders_per_run": 1
+    },
+    "smsbower": {
+      "api_key": null,
+      "service": "",
+      "domain": "outlook.com",
+      "max_price": null,
+      "alias": 0,
+      "proxy": null
     }
   },
   "output_dir": "./results",

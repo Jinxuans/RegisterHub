@@ -4,7 +4,10 @@
 
 ---
 
-## [未发布] - 2026-12-12（aws_quick 适配 profile 姓名页的新表单变体）
+## [未发布] - 2026-12-12（aws_quick 适配 profile 姓名页的新表单变体、新增 SMSBower 邮箱渠道）
+
+### 核心新增
+- **SMSBower 临时邮箱渠道（`mail.provider: "smsbower"`）**：`core/mail_client.py` 新增 `SmsbowerMailClient`，接入 `getActivation` / `getCode` / `setStatus` 三段式下单-取码-结单流程；下单失败不产出地址，收到码后 `setStatus(3)` 结单扣费，未取到码时 `release()` 走 `setStatus(2)` 撤销并释放预留余额；该渠道只回验证码不回正文，`poll_for_verification_link()` 明确报错。API Key 读 `SMSBOWER_API_KEY` 或 `mail.smsbower.api_key`，`service`/`domain` 可配。实跑验证：`service=aws` + `icloud.com` 下单成功（单价 0.0126，库存 123651），取码返回 pending、撤销返回 Success。
 
 ### 修复
 - **`sites/aws_quick.py` 姓名步骤**：`profile.aws.amazon.com` 的 `#/signup/enter-email` 现在存在两种渲染形态——邮箱只读摘要（邮箱文本 + `Change`）与可编辑表单（Email + Name）。后者渲染时邮箱为空，旧逻辑只填姓名后提交，被客户端校验拦下（`This email is not valid`），最终被误报为「验证码下发失败」并空转约两分钟。现在提交前会检测可编辑邮箱框并在值不符时补填。
@@ -12,7 +15,7 @@
 - **失败归因**：`_await_otp_dispatch()` 在重试前先检测邮箱校验错误，直接以 `profile_name` 阶段报错，不再把表单校验失败记成 OTP 下发失败。
 
 ### 质量验证
-- 新增 `tests/test_aws_quick_profile_step.py`（Playwright Chromium 夹具，复现可编辑表单变体），全量 `pytest tests/ -q` **124/124 通过**。
+- 新增 `tests/test_aws_quick_profile_step.py`（Playwright Chromium 夹具，复现可编辑表单变体）与 `tests/test_smsbower_mail.py`（10 项 HTTP 桩测试，覆盖下单失败不产出地址、pending 继续轮询、取消激活报错、结单/撤销状态码），全量 `pytest tests/ -q` **134/134 通过**。
 - CI 增加 `playwright install chromium` 步骤，浏览器级回归不再被跳过。
 
 ---

@@ -316,6 +316,18 @@ pytest tests/ -q                                    # 运行全量 108 项单元
 - **两个成本开关**：`max_orders_per_run`（默认 `1`，单次运行最多下几单；只有显式调高才允许“邮箱已被占用就自动换号”）、`reuse_order`（复用已购订单号，避免续跑重复付费）。`email_suffix` 必须写完整域名（`icloud.com` / `outlook.com`），写成 `icloud` 会被上游判为 `422 Insufficient inventory`。
 - 脚手架与模板生成的适配器只在邮箱输入框真正出现后才下单（`_ensure_mailbox`）；`tempmail` / `disposable` / `remail` 统一由 `core.mail_client.build_mail_client` 构建，`builtin` / `imap` 由适配器 `prepare_identity` 装配。
 
+### SMSBower 临时邮箱（`mail.provider: "smsbower"`）
+按次购买的临时邮箱，只回验证码、不回正文。`mail.smsbower` 字段：
+```json
+"smsbower": { "api_key": null, "service": "aws", "domain": "icloud.com", "max_price": null, "alias": 0, "proxy": null }
+```
+- **API Key**：优先读环境变量 `SMSBOWER_API_KEY`，其次 `mail.smsbower.api_key`；
+- **service**：SMSBower 服务码，必填。AWS 对应 `aws`（另有 `am` = Amazon），全量列表见 `https://smsbower.page/stubs/handler_api.php?action=getMailServicesList`；
+- **domain**：`gmail.com` / `outlook.com` / `icloud.com` / `proton.me` / `passinbox.com` / `passfwd.com` / `mailnestpro.com` / `hihinail.com` / `flytempbox.com` / `mailburstx.com`；
+- **max_price**：可接受单价上限，留空即不限；**alias**：以别名回邮（`1`/`0`）。
+
+流程为 `getActivation`（下单，返回地址 + mailId）→ 轮询 `getCode`（未到信返回 `Code has not been received yet`，继续等）→ 收到码后 `setStatus(3)` 结单扣费；没拿到码就退出时 `release()` 发 `setStatus(2)` 撤销激活，释放预留余额。实测 `service=aws` + `icloud.com` 单价 0.0126、库存 12 万；`outlook.com` 价格表虽有库存但下单返回 `No mails yet`，报错会带上 `service/domain` 便于换域名。该渠道不提供邮件正文，`poll_for_verification_link()` 直接报错——需要点链接的站请用 `remail` 或 `imap`。
+
 ### 任务结束后保留浏览器窗口
 ```bash
 python main.py --run demo --keep-open

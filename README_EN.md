@@ -290,6 +290,18 @@ Fill `mail.remail.project_id` (the Remail project matching the target site; the 
 - **Two spend controls**: `max_orders_per_run` (default `1`; raising it enables automatic address rotation when an email is taken) and `reuse_order` (resume an already-paid order). `email_suffix` must be a full domain (`icloud.com` / `outlook.com`); `icloud` is rejected upstream with `422 Insufficient inventory`.
 - Scaffolded and template adapters only place the order once the email field is on screen (`_ensure_mailbox`). `tempmail` / `disposable` / `remail` are built by `core.mail_client.build_mail_client`; `builtin` / `imap` are wired in the adapter's `prepare_identity`.
 
+### SMSBower Temporary Mailboxes (`mail.provider: "smsbower"`)
+Pay-per-mailbox provider that returns a verification code only, never a message body. `mail.smsbower` keys:
+```json
+"smsbower": { "api_key": null, "service": "aws", "domain": "icloud.com", "max_price": null, "alias": 0, "proxy": null }
+```
+- **API key**: `SMSBOWER_API_KEY` env wins, then `mail.smsbower.api_key`.
+- **service**: SMSBower service code, required. AWS is `aws` (`am` is Amazon); full list at `https://smsbower.page/stubs/handler_api.php?action=getMailServicesList`.
+- **domain**: `gmail.com` / `outlook.com` / `icloud.com` / `proton.me` / `passinbox.com` / `passfwd.com` / `mailnestpro.com` / `hihinail.com` / `flytempbox.com` / `mailburstx.com`.
+- **max_price**: per-mailbox price cap (empty = none); **alias**: reply via alias (`1`/`0`).
+
+Flow: `getActivation` (order -> address + mailId) -> poll `getCode` (`Code has not been received yet` means keep waiting) -> `setStatus(3)` closes and charges once a code arrives; an unused activation is released with `setStatus(2)`, refunding the reserved balance. Verified live: `service=aws` + `icloud.com` costs 0.0126 with 123k in stock, while `outlook.com` reports stock in the price table yet orders fail with `No mails yet` (the error names the service/domain so the domain can be swapped). No message body is exposed, so `poll_for_verification_link()` raises -- use `remail` or `imap` for link-based sites.
+
 ### Keep the Browser Open After a Run
 ```bash
 python main.py --run demo --keep-open

@@ -15,6 +15,8 @@ Design notes
 * No credentials required. These are public, no-signup services.
 * Remail (https://remail.best, paid) is a separate opt-in client, never part
   of the free failover chain: every order spends wallet balance.
+* SMSBower (https://smsbower.app, paid) is the same kind of opt-in client: one
+  activation per mailbox, and it returns only a verification code (no body).
 
 Provider capability matrix (verified live):
 
@@ -732,11 +734,145 @@ class RemailClient:
         return self._poll(extract, timeout_secs, first_interval, max_interval)
 
 
+class SmsbowerMailClient:
+    """
+    SMSBower temporary-mail order (https://smsbower.app, paid).
+
+    Flow: GET /api/mail/getActivation -> mail + mailId; GET /api/mail/getCode
+    -> the verification code for that activation; GET /api/mail/setStatus
+    -> close (3, charged) or cancel (2, refunded).
+
+    The API hands back a code, never a message body, so link extraction is
+    unsupported here. `service` is an SMSBower service code (see
+    `handler_api.php?action=getMailServicesList`), `domain` is one of the
+    domains published in the mails API docs.
+
+    Exposes the same public surface as DisposableMailClient for adapters.
+    """
+
+    base = "https://smsbower.page/api/mail"
+
+    def __init__(self, api_key: str, service: str, domain: str = "", max_price: Any = None,
+                 alias: int = 0, proxy: Optional[str] = None, timeout: int = 20):
+        if not api_key:
+            raise MailboxError("SMSBower api_key is required (env SMSBOWER_API_KEY or mail.smsbower.api_key)")
+        if not service:
+            raise MailboxError(
+                "SMSBower service code is required (mail.smsbower.service); fetch the list from "
+                "handler_api.php?action=getMailServicesList"
+            )
+        self._api_key = api_key
+        self.service = service
+        self.domain = domain
+        self.max_price = max_price
+        self.alias = int(alias or 0)
+        self.timeout = timeout
+        self.proxies = {"http": proxy, "https": proxy} if proxy else None
+
+        self.provider = "smsbower"
+        self.active_address: Optional[str] = None
+        self.mail_id: Any = None
+        self._code_delivered = False
+
+    # -- transport ---------------------------------------------------------
+
+    def _call(self, endpoint: str, **params: Any) -> Dict[str, Any]:
+        params["api_key"] = self._api_key
+        try:
+            r = requests.get(f"{self.base}/{endpoint}", params=params,
+                             proxies=self.proxies, timeout=self.timeout)
+        except requests.RequestException as exc:
+            raise MailboxError(f"smsbower {endpoint} request failed: {exc}") from exc
+        try:
+            payload = r.json()
+        except ValueError:
+            raise MailboxError(f"smsbower {endpoint} returned non-JSON ({r.status_code}): {r.text[:160]}")
+        if not isinstance(payload, dict):
+            raise MailboxError(f"smsbower {endpoint} returned unexpected payload: {str(payload)[:160]}")
+        return payload
+
+    # -- lifecycle ---------------------------------------------------------
+
+    def create_mailbox(self) -> str:
+        """Buy one mailbox activation and return its address. Raises on any failure."""
+        params: Dict[str, Any] = {"service": self.service}
+        if self.domain:
+            params["domain"] = self.domain
+        if self.max_price not in (None, ""):
+            params["maxPrice"] = self.max_price
+        if self.alias:
+            params["alias"] = self.alias
+
+        j = self._call("getActivation", **params)
+        if int(j.get("status") or 0) != 1:
+            target = f"{self.service}/{self.domain or 'any domain'}"
+            raise MailboxError(f"smsbower order failed ({target}): {j.get('error') or str(j)[:160]}")
+
+        address = str(j.get("mail") or "").strip()
+        mail_id = j.get("mailId")
+        if "@" not in address or mail_id in (None, ""):
+            raise MailboxError(f"smsbower order returned no address/mailId: {str(j)[:160]}")
+
+        self.active_address = address
+        self.mail_id = mail_id
+        self._code_delivered = False
+        return address
+
+    def release(self) -> None:
+        """Close the activation: charge (3) when a code was delivered, else cancel (2)."""
+        if self.mail_id in (None, ""):
+            return
+        status = 3 if self._code_delivered else 2
+        try:
+            self._call("setStatus", id=self.mail_id, status=status)
+        except Exception:
+            pass
+        finally:
+            self.mail_id = None
+
+    # -- polling -----------------------------------------------------------
+
+    def poll_for_verification_code(self, timeout_secs: int = 120, pattern: str = r"\b\d{4,8}\b",
+                                   first_interval: float = 3.0, max_interval: float = 10.0,
+                                   since: Optional[float] = None) -> Optional[str]:
+        """Poll getCode until a code matching `pattern` arrives; None on timeout.
+
+        `since` is accepted for interface parity: an activation only ever
+        returns codes for the mailbox it created, so there is nothing stale.
+        """
+        if self.mail_id in (None, ""):
+            raise MailboxError("create_mailbox() must be called before polling")
+
+        deadline = time.time() + timeout_secs
+        interval = first_interval
+        while time.time() < deadline:
+            j = self._call("getCode", mailId=self.mail_id)
+            if int(j.get("status") or 0) == 1:
+                code = str(j.get("code") or "").strip()
+                if code and re.fullmatch(pattern, code):
+                    self._code_delivered = True
+                    return code
+            else:
+                error = str(j.get("error") or "").strip()
+                low = error.lower()
+                if "canceled" in low or "cancelled" in low:
+                    raise MailboxError(f"smsbower activation {self.mail_id} is canceled: {error}")
+                if "pass mail id" in low:
+                    raise MailboxError(f"smsbower rejected mailId {self.mail_id!r}: {error}")
+            time.sleep(max(0.0, min(interval, deadline - time.time())))
+            interval = min(interval * 1.3, max_interval)
+        return None
+
+    def poll_for_verification_link(self, timeout_secs: int = 120, url_pattern: str = r'https?://[^\s"\'<>]+',
+                                   first_interval: float = 3.0, max_interval: float = 10.0) -> Optional[str]:
+        raise MailboxError("SMSBower 只返回验证码，不返回邮件正文，无法提取激活链接；请改用 remail 或 imap")
+
+
 # ---------------------------------------------------------------------------
 # Factory
 # ---------------------------------------------------------------------------
 
-MailClient = Union[DisposableMailClient, RemailClient]
+MailClient = Union[DisposableMailClient, RemailClient, SmsbowerMailClient]
 
 
 def build_mail_client(config: Optional[Dict[str, Any]] = None) -> MailClient:
@@ -746,6 +882,8 @@ def build_mail_client(config: Optional[Dict[str, Any]] = None) -> MailClient:
     "disposable" / "tempmail" (default) -> DisposableMailClient (free, failover chain).
     "remail"               -> RemailClient; api_key from env REMAIL_API_KEY,
                               else mail.remail.api_key.
+    "smsbower"             -> SmsbowerMailClient; api_key from env SMSBOWER_API_KEY,
+                              else mail.smsbower.api_key.
     """
     mail_cfg = (config or {}).get("mail") or {}
     provider = (mail_cfg.get("provider") or "disposable").lower()
@@ -762,7 +900,17 @@ def build_mail_client(config: Optional[Dict[str, Any]] = None) -> MailClient:
             reuse_order=os.environ.get("REMAIL_REUSE_ORDER") or rc.get("reuse_order") or "",
             proxy=rc.get("proxy"),
         )
+    if provider == "smsbower":
+        sc = mail_cfg.get("smsbower") or {}
+        return SmsbowerMailClient(
+            api_key=os.environ.get("SMSBOWER_API_KEY") or sc.get("api_key") or "",
+            service=sc.get("service") or "",
+            domain=sc.get("domain") or "",
+            max_price=sc.get("max_price"),
+            alias=sc.get("alias") or 0,
+            proxy=sc.get("proxy"),
+        )
     raise MailboxError(
-        f"Unknown mail.provider {provider!r}; expected 'disposable', 'tempmail' or 'remail' "
+        f"Unknown mail.provider {provider!r}; expected 'disposable', 'tempmail', 'remail' or 'smsbower' "
         "('builtin' and 'imap' are wired by the adapter's prepare_identity)"
     )

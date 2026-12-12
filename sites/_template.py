@@ -41,7 +41,7 @@ class SiteTemplateAdapter(BaseSiteAdapter):
         locale = defaults.get("country", "US")
         pwd_len = int(defaults.get("password_length", 14) or 14)
 
-        # 1. Hook up built-in mail pool, single-account IMAP, or build_mail_client (tempmail/remail) based on config.json
+        # 1. Hook up built-in mail pool, single-account IMAP, or build_mail_client (tempmail/remail/smsbower) based on config.json
         if mail_provider == "builtin":
             db_path = Path(self.config.get("output_dir", "./results")) / "builtin_mail.db"
             self.mail_client = BuiltinPoolMailClient(db_path=db_path, owner="site_template")
