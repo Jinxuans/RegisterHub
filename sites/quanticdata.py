@@ -13,7 +13,7 @@ import numpy as np
 from core.adapter import BaseSiteAdapter
 from core.identity import generate_identity
 from core.pilot import human_type, smart_click
-from core.mail_client import DisposableMailClient
+from core.mail_client import MailClient, build_mail_client
 
 
 def solve_slider_gap(bg_b64: str, piece_b64: str, piece_y: int, offset: int = 10) -> int:
@@ -59,7 +59,7 @@ class QuanticdataAdapter(BaseSiteAdapter):
 
     def __init__(self, page, context, config=None):
         super().__init__(page, context, config)
-        self.mail_client: Optional[DisposableMailClient] = None
+        self.mail_client: Optional[MailClient] = None
         self.captcha_data: Dict[str, Any] = {}
         self.signup_success: bool = False
 
@@ -87,7 +87,7 @@ class QuanticdataAdapter(BaseSiteAdapter):
         """Generate synthetic credentials matching target requirements."""
         use_disposable = self.config.get("use_disposable_mail", True)
         if use_disposable:
-            self.mail_client = DisposableMailClient()
+            self.mail_client = build_mail_client(self.config)
             ident = generate_identity(locale="US", mail_client=self.mail_client)
         else:
             ident = generate_identity(locale="US")

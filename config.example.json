@@ -3,12 +3,30 @@
   "password": null,
   "browser": {
     "headless": false,
+    "keep_open": false,
     "slow_mo": 50,
     "timeout": 30000,
     "enable_stealth": true,
     "use_chrome_channel": true,
     "proxy": null,
-    "cdp_endpoint": null
+    "cdp_endpoint": null,
+    "engine": "chrome",
+    "timezone": null,
+    "locale": "en-US",
+    "window_width": 1280,
+    "window_height": 860
+  },
+  "mail": {
+    "provider": "disposable",
+    "remail": {
+      "api_key": null,
+      "project_id": null,
+      "email_suffix": "outlook",
+      "service_mode": "code",
+      "supply": "private_first",
+      "proxy": null,
+      "max_orders_per_run": 1
+    }
   },
   "output_dir": "./results",
   "defaults": {

@@ -11,7 +11,7 @@ from typing import Dict, Any, Optional
 from core.adapter import BaseSiteAdapter
 from core.identity import generate_identity
 from core.pilot import human_type, smart_click
-from core.mail_client import DisposableMailClient
+from core.mail_client import MailClient, build_mail_client
 
 
 class DeepgramAdapter(BaseSiteAdapter):
@@ -22,7 +22,7 @@ class DeepgramAdapter(BaseSiteAdapter):
 
     def __init__(self, page, context, config=None):
         super().__init__(page, context, config)
-        self.mail_client: Optional[DisposableMailClient] = None
+        self.mail_client: Optional[MailClient] = None
         self.signup_token: Optional[str] = None
         self.api_key: Optional[str] = None
 
@@ -44,7 +44,7 @@ class DeepgramAdapter(BaseSiteAdapter):
 
         use_disposable = self.config.get("defaults", {}).get("use_disposable_mail", self.config.get("use_disposable_mail", True))
         if use_disposable:
-            self.mail_client = DisposableMailClient()
+            self.mail_client = build_mail_client(self.config)
             ident = generate_identity(locale="US", mail_client=self.mail_client)
         else:
             ident = generate_identity(locale="US")
@@ -138,8 +138,8 @@ class DeepgramAdapter(BaseSiteAdapter):
         # Poll or prompt for 6-digit email verification code
         code = None
         if self.mail_client:
-            print("[*] [Deepgram] Polling public disposable mailbox for 6-digit verification code...")
-            code = self.mail_client.poll_for_verification_code(pattern=r'\b\d{6}\b', timeout=90)
+            print(f"[*] [Deepgram] Polling {self.mail_client.provider} mailbox for 6-digit verification code...")
+            code = self.mail_client.poll_for_verification_code(pattern=r'\b\d{6}\b', timeout_secs=90)
         else:
             print(f"\n{'=' * 65}")
             print(f"  [Deepgram] 验证码已发送至自备邮箱: {email}")

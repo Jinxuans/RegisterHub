@@ -1,8 +1,8 @@
 <h1 align="center">RegisterHub</h1>
 
 <p align="center">
-  <b>现代化无头账号生命周期测试与受控表单自动化框架</b><br>
-  <i>A deterministic, anti-fingerprinting automation engine built for robust form orchestration and agentic workflows.</i>
+  <b>工业级万能账号自动化注册框架与生命周期测试引擎</b><br>
+  <i>A deterministic, stealth automation framework for universal account registration and agentic workflows.</i>
 </p>
 
 <p align="center">
@@ -57,9 +57,10 @@ RegisterHub/
 │   ├── amd.py             # AMD AI 开发者计划官方注册适配器
 │   ├── coarena.py         # 谷歌登录后纯协议注册与提 Key 适配器
 │   ├── milionseek.py      # 100milionseek 每日 1 亿 Token 一键领 Key 与 Turnstile 穿透适配器
-│   └── automation_exercise.py # 国际两步式向导交互基准适配器
+│   ├── automation_exercise.py # 国际两步式向导交互基准适配器
+│   └── aws_quick.py       # AWS Quick 免费版三域 Builder ID 注册与工作区准入适配器
 ├── tests/                 # 单元与回归自动化测试套件
-├── config.json            # 全局浏览器运行配置
+├── config.json            # 全局浏览器运行配置（browser.engine: chrome / camoufox）
 ├── pytest.ini             # Pytest 测试隔离规范
 ├── main.py                # 统一命令行调度入口
 ├── run.bat                # Windows 交互引导脚本 (CRLF 规范)
@@ -81,6 +82,7 @@ RegisterHub 开箱内置涵盖不同前端技术栈与复杂交互范式的经�
 | `coarena` | Coarena AI 平台 | **谷歌登录后纯协议注册与提 Key** | 示范 Google OAuth 会话捕获后 100% 协议确认条款并秒级直出 Key |
 | `milionseek` | 100milionseek 平台 | **每日 1 亿 Token 免费算力** + Turnstile 穿透 | 填邮箱秒级直出 Key（免收激活信），内置母号裂变接力管理 |
 | `automation_exercise` | 标准测试基准靶场 | 多阶段向导向注册流 | 复杂下拉联动与多选框状态硬断言 |
+| `aws_quick` | AWS Quick (Amazon Quick Suite) | 三域 Builder ID 串联 + 邮箱 OTP + 密码创建 + 工作区准入断言 | 检测 TES 风控拦截、账号暂停、支付/手机门槛，绝不把账号控制台当成功 |
 
 ---
 
@@ -185,6 +187,9 @@ AI 将直接对照你跑通的真实人类行为路径进行精确代码装配�
      默认 `use_disposable_mail: true`，框架通过三通道公网接口（mail.tm 等）全自动接收 6 位验证码。适合轻量功能验证。
    - **自备真实邮箱模式（强烈推荐，100% 成功保底）**：
      Deepgram、AMD 等官方大厂具备反欺诈黑名单库，公网部分免费临时域名可能被拦截。**强烈建议在 `config.json` 中填入自备的 Outlook / Hotmail / Gmail 个人邮箱**。脚本自动完成表单装配与人机穿透，并在终端提示输入验证码，回车即可 **100% 稳稳领走 $200 满额 API Key**！
+   - **Remail 付费接码模式（Outlook / Gmail 等可信域名，全自动）**：
+     在 `config.json` 中设置 `mail.provider: "remail"`，并填写 `mail.remail.project_id`（Remail 上与目标站对应的项目 ID，serviceToken 只收该项目规则匹配的邮件）、`email_suffix`（如 `outlook`）、`service_mode`（`code` 短效接码 / `purchase` 长效）。API Key 优先读取环境变量 `REMAIL_API_KEY`，也可填 `mail.remail.api_key`。每个邮箱即一笔扣费订单；下单失败（余额不足、缺货等）直接抛错，绝不回退为假邮箱。
+     - **两个成本开关**：`max_orders_per_run`（默认 `1`，单次运行最多下几单；只有显式调高才允许“邮箱已被占用就自动换号”）、`reuse_order`（复用已购订单号，避免续跑重复付费）。另注意 `email_suffix` 必须写完整域名（`icloud.com` / `outlook.com`），写成 `icloud` 会被上游判为 `422 Insufficient inventory`。
    - **工业级自建中枢（高级扩展）**：
      支持开发者挂载自建 MailHub 容器池、Cloudflare Email Routing (Catch-all) 或 IMAP 协议，实现多通道批量无人值守收信。
 
@@ -213,6 +218,39 @@ python main.py --run target_service
 ```bash
 python main.py --run demo --cdp http://127.0.0.1:9222
 ```
+
+### 任务结束后保留浏览器窗口
+有头模式下，任务结束（成功/失败均可）后不自动关闭浏览器，便于人工检查最终页面；终端按 Enter 后才关闭并退出：
+```bash
+python main.py --run demo --keep-open
+```
+或在 `config.json -> browser` 中常驻开启 `"keep_open": true`。`headless=true` 时该开关无效。
+
+### 浏览器窗口尺寸与 Camoufox 驱动守护
+
+`config.json -> browser` 支持固定窗口尺寸，避免无头渲染时窗口铺满整块屏幕、抢占桌面焦点：
+
+```json
+"browser": {
+  "engine": "camoufox",
+  "window_width": 1280,
+  "window_height": 860
+}
+```
+
+- `window_width` / `window_height` 缺省为 **1280 × 860**；两者任意一项 ≤ 0 时退回“不指定尺寸”的旧行为；
+- Camoufox 默认会按伪造屏幕随机生成一个极大窗口，显式下发 `window` 后即固定为该尺寸；
+- Chrome/Chromium 路径对应转换为 `--window-size=W,H`（不再使用 `--start-maximized`）。
+
+**Camoufox（Firefox）驱动补丁**：Playwright 的 Firefox 驱动在序列化未捕获页面错误时无条件读取 `pageError.location.url`，而 Firefox 并不总是填充 `location`，于是驱动在自身事件监听器内抛出 `TypeError` 并整体断开连接（表现为 `Connection closed while reading from the driver`），正在运行的账号链路会被直接中断。该缺陷位于驱动内部，页面脚本无法拦截，需打一次本地补丁：
+
+```bash
+python tools/patch_firefox_pageerror.py            # 应用（幂等，自动备份 .orig）
+python tools/patch_firefox_pageerror.py --check    # 查看状态
+python tools/patch_firefox_pageerror.py --revert   # 还原
+```
+
+补丁在升级 Playwright 后会被覆盖，因此引擎启动时会自检并告警提示重新执行。
 
 ### 密码库资产标准导出
 将测试产出的账号资产一键转换为标准格式：

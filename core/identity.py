@@ -88,7 +88,7 @@ def generate_identity(
 ) -> Dict[str, Any]:
     """Generate a cohesive, multi-field identity profile.
 
-    If mail_client is provided, delegates mailbox creation to it.
+    If mail_client is provided, delegates mailbox creation to it (failures propagate).
     Else if use_disposable is True, dynamically allocates a real mailbox via DisposableMailClient.
     If email_domain is given, constructs an address on that domain.
     Otherwise uses an explicit mock domain (@local.dev) to avoid fabricating unowned mail domains.
@@ -99,19 +99,12 @@ def generate_identity(
     password = generate_compliant_password()
 
     if mail_client is not None:
-        try:
-            email = mail_client.create_mailbox()
-        except Exception:
-            domain = email_domain or "local.dev"
-            email = f"{username}@{domain}"
+        # No placeholder fallback: a fabricated address would hang the signup
+        # at the verification step instead of failing with an actionable error.
+        email = mail_client.create_mailbox()
     elif use_disposable:
-        try:
-            from core.mail_client import DisposableMailClient
-            client = DisposableMailClient()
-            email = client.create_mailbox()
-        except Exception:
-            domain = email_domain or "local.dev"
-            email = f"{username}@{domain}"
+        from core.mail_client import DisposableMailClient
+        email = DisposableMailClient().create_mailbox()
     elif email_domain:
         email = f"{username}@{email_domain}"
     else:

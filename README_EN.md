@@ -1,8 +1,8 @@
 <h1 align="center">RegisterHub</h1>
 
 <p align="center">
-  <b>Modern Headless Account Lifecycle & Form Automation Framework</b><br>
-  <i>A deterministic, anti-fingerprinting automation engine built for robust form orchestration and agentic workflows.</i>
+  <b>Industrial-Grade Universal Account Registration & Lifecycle Testing Engine</b><br>
+  <i>A deterministic, stealth automation framework for universal account registration and agentic workflows.</i>
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="./README_EN.md">English</a> | <a href="./README.md">简体中文</a>
+  <a href="./README.md">简体中文</a> | <a href="./README_EN.md">English</a>
 </p>
 
 ---
@@ -57,9 +57,10 @@ RegisterHub/
 │   ├── amd.py             # AMD AI Developer Program onboarding adapter
 │   ├── coarena.py         # Post-Google OAuth pure protocol registration & API key minting
 │   ├── milionseek.py      # 100milionseek 100M tokens/day key harvester & Turnstile solver
-│   └── automation_exercise.py # Multi-step wizard workflow adapter
+│   ├── automation_exercise.py # Multi-step wizard workflow adapter
+│   └── aws_quick.py       # AWS Quick free-tier Builder ID onboarding across 3 hosts
 ├── tests/                 # Unit & regression test suite
-├── config.json            # Global runtime configuration
+├── config.json            # Global runtime configuration (browser.engine: chrome / camoufox)
 ├── pytest.ini             # Test runner isolation rules
 ├── main.py                # Unified CLI entry point
 ├── run.bat                # Windows interactive execution bootstrap (CRLF)
@@ -81,6 +82,7 @@ RegisterHub includes reference implementations covering diverse architectural pa
 | `coarena` | Coarena AI Platform | **Post-Google OAuth Protocol Registration & Key Minting** | Demonstrates OAuth session capture, pure REST terms acceptance & instant API key minting |
 | `milionseek` | 100milionseek Platform | **100M Tokens/day Free Compute** + Turnstile Clearance | Instant on-page key generation (no mail verification needed) + referral cascade pool |
 | `automation_exercise` | Standard Benchmark Portal | Multi-stage registration wizard | Complex dropdown cascading & checkbox grids |
+| `aws_quick` | AWS Quick (Amazon Quick Suite) | 3-host Builder ID chain + email OTP + password creation + workspace gate | Detects TES risk blocks, account suspension and payment/phone gates; never treats the account console as success |
 
 ---
 
@@ -185,6 +187,9 @@ Target platforms maintain diverse risk-control rules for signup mailboxes. Regis
      With `use_disposable_mail: true`, the engine automatically polls tri-channel public APIs (mail.tm, etc.) for 6-digit codes.
    - **Custom Mailbox Mode (Recommended, 100% Success Guarantee)**:
      Platforms like Deepgram and AMD dynamically blacklist public temporary email domains. **We strongly recommend supplying your own Outlook, Hotmail, Gmail, or custom domain address** in `config.json` (`"email": "your_email@outlook.com"`). The script automatically completes form submission and reCAPTCHA penetration, prompts for the 6-digit code in the terminal, and guarantees minting of your **$200 USD API key**!
+   - **Remail Paid Mode (trusted Outlook / Gmail domains, automated)**:
+     Set `mail.provider: "remail"` in `config.json` and fill `mail.remail.project_id` (the Remail project matching the target site; the serviceToken only receives mail matching that project's rules), `email_suffix` (e.g. `outlook`) and `service_mode` (`code` short-lived / `purchase` long-lived). The API key is read from env `REMAIL_API_KEY`, falling back to `mail.remail.api_key`. Every mailbox is a paid order; order failures (insufficient balance, out of stock) raise instead of falling back to a fake address.
+     - **Two spend controls**: `max_orders_per_run` (default `1` — a single run buys at most one mailbox; raising it enables automatic address rotation) and `reuse_order` (resume an already-paid order instead of paying twice). Also note `email_suffix` must be a full domain (`icloud.com` / `outlook.com`); a bare `icloud` is rejected upstream as `422 Insufficient inventory`.
    - **Enterprise MailHub Hub (Advanced)**:
      Easily integrates with self-hosted MailHub Docker containers, Cloudflare Catch-all Email Routing, or IMAP protocols for multi-worker headless automation.
 
@@ -214,6 +219,13 @@ Attach to an already running external browser instance (AdsPower, BitBrowser, or
 python main.py --run demo --cdp http://127.0.0.1:9222
 ```
 
+### Keep the Browser Open After a Run
+In headful mode, leave the browser window open after the tasks finish (success or failure) so the final page can be inspected; press Enter in the terminal to close it and exit:
+```bash
+python main.py --run demo --keep-open
+```
+Or set `"keep_open": true` under `config.json -> browser`. Ignored when `headless=true`.
+
 ### Credential Vault Export
 Export verified account records into standardized credential management formats:
 ```bash
@@ -226,6 +238,34 @@ python main.py export --export csv
 # Raw JSON format
 python main.py export --export json
 ```
+
+---
+
+## Window Sizing and the Camoufox Driver Guard
+
+`config.json -> browser` supports a fixed window size so a launched browser never blankets the desktop or steals focus:
+
+```json
+"browser": {
+  "engine": "camoufox",
+  "window_width": 1280,
+  "window_height": 860
+}
+```
+
+- Defaults to **1280 x 860**; a non-positive value falls back to the previous "no explicit size" behaviour.
+- Camoufox otherwise generates a random window as large as its spoofed screen; an explicit `window` pins it.
+- The Chrome/Chromium path translates the same settings into `--window-size=W,H` instead of `--start-maximized`.
+
+**Camoufox (Firefox) driver patch**: Playwright's Firefox driver unconditionally reads `pageError.location.url` when serializing an uncaught page error, but Firefox does not always populate `location`. The driver then throws `TypeError` inside its own listener and drops the connection (`Connection closed while reading from the driver`), aborting a healthy run. The defect sits inside the bundled driver, so page scripts cannot suppress it -- apply the one-time local guard:
+
+```bash
+python tools/patch_firefox_pageerror.py            # apply (idempotent, backs up to .orig)
+python tools/patch_firefox_pageerror.py --check    # report status
+python tools/patch_firefox_pageerror.py --revert   # restore
+```
+
+A Playwright upgrade overwrites the patch, so the engine self-checks at launch and warns when it needs re-applying.
 
 ---
 

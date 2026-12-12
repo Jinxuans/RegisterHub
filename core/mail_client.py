@@ -1,8 +1,8 @@
 """
-Disposable Email Client -- Multi-Backend with Automatic Failover.
+Email Client -- Disposable Multi-Backend with Failover, plus paid Remail.
 
-Provides zero-configuration temporary mailboxes for account registration
-workflows that require email verification.
+Provides mailboxes for account registration workflows that require email
+verification. Adapters obtain a client via `build_mail_client(config)`.
 
 Design notes
 ------------
@@ -13,6 +13,8 @@ Design notes
   placeholder address on network failure -- writing a fake mailbox into a
   signup form produces a silent hang instead of an actionable error.
 * No credentials required. These are public, no-signup services.
+* Remail (https://remail.best, paid) is a separate opt-in client, never part
+  of the free failover chain: every order spends wallet balance.
 
 Provider capability matrix (verified live):
 
@@ -22,11 +24,14 @@ Provider capability matrix (verified live):
     guerrillamail     200     200     sid_token    guerrillamailblock.com
     tempmail.io       200     200     Bearer       bwmyga.com
 """
+import os
 import re
 import time
+import uuid
 import random
 import string
-from typing import Optional, List, Dict, Any, Tuple, Callable
+from datetime import datetime
+from typing import Optional, List, Dict, Any, Tuple, Callable, Union
 
 import requests
 
@@ -458,3 +463,284 @@ class DisposableMailClient:
             interval = min(interval * 1.3, max_interval)
 
         return None
+
+
+# ---------------------------------------------------------------------------
+# Paid provider: Remail (https://remail.best, OpenAPI at /openapi.json)
+# ---------------------------------------------------------------------------
+
+def _parse_ts(value: Optional[str]) -> Optional[float]:
+    """Parse an RFC3339 timestamp (Z / offset, any fraction digits) to epoch seconds."""
+    if not value:
+        return None
+    m = re.match(r"^(.*?T\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:\d{2})?$", value)
+    if not m:
+        return None
+    base, frac, tz = m.groups()
+    try:
+        dt = datetime.fromisoformat(base + ("+00:00" if tz in (None, "Z") else tz))
+    except ValueError:
+        return None
+    return dt.timestamp() + (float("0." + frac) if frac else 0.0)
+
+
+class RemailClient:
+    """
+    Remail order-based mailbox: one paid order per mailbox.
+
+    Flow: POST /v1/open/orders (API Key) -> deliveryEmail + serviceToken;
+    GET /v1/pickup?email=&token= (serviceToken only) -> messages with a
+    server-extracted `verificationCode`.
+
+    The serviceToken only receives mail matching the chosen project's rules,
+    so `project_id` must be the Remail project for the target site.
+    The serviceToken is a credential: it is kept in memory and never logged.
+
+    Exposes the same public surface as DisposableMailClient.
+    """
+
+    base = "https://remail.best"
+    _DEAD_STATUSES = {"failed", "refunded", "closed"}
+
+    def __init__(self, api_key: str, project_id: int, email_suffix: str = "outlook",
+                 service_mode: str = "code", supply: str = "private_first",
+                 reuse_order: str = "",
+                 proxy: Optional[str] = None, timeout: int = 20):
+        if not api_key:
+            raise MailboxError("Remail api_key is required (env REMAIL_API_KEY or mail.remail.api_key)")
+        if not project_id:
+            raise MailboxError("Remail project_id is required (mail.remail.project_id)")
+        if service_mode not in ("code", "purchase"):
+            raise MailboxError(f"Remail service_mode must be 'code' or 'purchase', got {service_mode!r}")
+        self._api_key = api_key
+        self.project_id = int(project_id)
+        self.email_suffix = email_suffix
+        self.service_mode = service_mode
+        self.supply = supply
+        # Reuse an already-paid order instead of buying a new mailbox: iCloud
+        # purchase orders stay receivable for about an hour, and a resumed run
+        # should not spend another $24 on a duplicate address.
+        self.reuse_order = reuse_order
+        self.timeout = timeout
+        self.proxies = {"http": proxy, "https": proxy} if proxy else None
+
+        self.provider = "remail"
+        self.active_address: Optional[str] = None
+        self.order_no: Optional[str] = None
+        self.receive_until: Optional[float] = None
+        self._token: Optional[str] = None
+        self._next_fetch_at: float = 0.0
+
+    # -- lifecycle ---------------------------------------------------------
+
+    def adopt_order(self, order_no: str) -> str:
+        """Bind an existing active order instead of placing a new one."""
+        r = requests.get(
+            f"{self.base}/v1/open/orders/{order_no}",
+            headers={"Authorization": f"Bearer {self._api_key}"},
+            proxies=self.proxies, timeout=self.timeout,
+        )
+        try:
+            j = r.json()
+        except ValueError:
+            j = {}
+        if r.status_code >= 300:
+            raise MailboxError(f"remail order lookup failed: {r.status_code} {j.get('message') or r.text[:160]}")
+
+        status = j.get("status")
+        if status in self._DEAD_STATUSES:
+            raise MailboxError(f"remail order {order_no} is {status}; cannot reuse")
+        address, token = j.get("deliveryEmail"), j.get("serviceToken")
+        if not address or not token:
+            raise MailboxError(f"remail order {order_no} exposes no address/serviceToken")
+
+        self.order_no = j.get("orderNo") or order_no
+        self.receive_until = _parse_ts(j.get("receiveUntil"))
+        self.active_address = address
+        self._token = token
+        return address
+
+    def create_mailbox(self) -> str:
+        """Place one order (or adopt `reuse_order`) and return its delivery address."""
+        if self.reuse_order:
+            address = self.adopt_order(self.reuse_order)
+            self.reuse_order = ""
+            return address
+
+        r = requests.post(
+            f"{self.base}/v1/open/orders",
+            params={"serviceMode": self.service_mode, "supply": self.supply},
+            json={"projectId": self.project_id, "emailSuffix": self.email_suffix},
+            headers={"Authorization": f"Bearer {self._api_key}", "Idempotency-Key": uuid.uuid4().hex},
+            proxies=self.proxies, timeout=self.timeout,
+        )
+        try:
+            j = r.json()
+        except ValueError:
+            j = {}
+        if r.status_code >= 300:
+            raise MailboxError(
+                f"remail order failed: {r.status_code} {j.get('code') or ''} {j.get('message') or r.text[:160]}".strip()
+            )
+
+        status = j.get("status")
+        if status in self._DEAD_STATUSES:
+            raise MailboxError(f"remail order {j.get('orderNo')} {status}: {j.get('failureCode') or 'unknown'}")
+        address, token = j.get("deliveryEmail"), j.get("serviceToken")
+        if not address or "@" not in address or not token:
+            raise MailboxError(f"remail order {j.get('orderNo')} returned no address/serviceToken (status={status})")
+
+        self.order_no = j.get("orderNo")
+        self.receive_until = _parse_ts(j.get("receiveUntil"))
+        self.active_address = address
+        self._token = token
+        return address
+
+    # -- reading -----------------------------------------------------------
+
+    def _pickup_params(self) -> Dict[str, str]:
+        return {"email": self.active_address or "", "token": self._token or ""}
+
+    def check_messages(self) -> List[Dict[str, Any]]:
+        """Return the current inbox as {id, subject, body, code} dicts; [] on transient errors."""
+        if not self._token:
+            return []
+        try:
+            r = requests.get(f"{self.base}/v1/pickup", params=self._pickup_params(),
+                             proxies=self.proxies, timeout=self.timeout)
+        except requests.RequestException:
+            return []
+        if r.status_code == 429:
+            retry = r.headers.get("Retry-After", "")
+            self._next_fetch_at = time.time() + (int(retry) if retry.isdigit() else 10)
+            return []
+        if r.status_code >= 300:
+            return []
+        try:
+            j = r.json()
+        except ValueError:
+            return []
+        nxt = _parse_ts((j.get("fetch") or {}).get("nextFetchAllowedAt"))
+        if nxt:
+            self._next_fetch_at = nxt
+        out = []
+        for m in j.get("items") or []:
+            mid = m.get("id")
+            out.append({
+                # Aggregated results carry no id; key them by content instead.
+                "id": mid if mid else f"{m.get('receivedAt')}|{m.get('sender')}|{m.get('subject')}",
+                "fetchable": bool(mid),
+                "subject": m.get("subject", ""),
+                "body": "\n".join(filter(None, [m.get("subject", ""), m.get("bodyPreview", "")])),
+                "code": m.get("verificationCode") or "",
+                "received_at": _parse_ts(m.get("receivedAt")) or 0.0,
+            })
+        return out
+
+    def read_message(self, message_id: Any) -> str:
+        """Return subject + full body of one message; "" when unavailable."""
+        if not self._token or not isinstance(message_id, int):
+            return ""
+        try:
+            r = requests.get(f"{self.base}/v1/pickup/messages/{message_id}", params=self._pickup_params(),
+                             proxies=self.proxies, timeout=self.timeout)
+            r.raise_for_status()
+            j = r.json()
+        except (requests.RequestException, ValueError):
+            return ""
+        return "\n".join(filter(None, [j.get("subject", ""), j.get("body") or j.get("bodyPreview", "")]))
+
+    # -- polling -----------------------------------------------------------
+
+    def _poll(self, extract: Callable[[Dict[str, Any]], Optional[str]], timeout_secs: int,
+              first_interval: float, max_interval: float,
+              since: Optional[float] = None) -> Optional[str]:
+        if not self._token:
+            raise MailboxError("create_mailbox() must be called before polling")
+        deadline = time.time() + timeout_secs
+        if self.receive_until:
+            deadline = min(deadline, self.receive_until)
+        interval = first_interval
+        seen: set = set()
+        while time.time() < deadline:
+            for msg in self.check_messages():
+                if msg["id"] in seen:
+                    continue
+                seen.add(msg["id"])
+                # A reused mailbox still shows the previous code; ignoring mail
+                # older than the current request is what makes login polling safe.
+                # 0.0 means the backend gave no timestamp, which must not be
+                # mistaken for "ancient" (that would drop the real code) nor for
+                # "fresh" (that would return a stale code) -- treat it as unknown
+                # and only reject messages with a confirmed older timestamp.
+                received_at = msg.get("received_at")
+                if since is not None and received_at and received_at < since:
+                    continue
+                hit = extract(msg)
+                if hit:
+                    return hit
+            wait = max(interval, self._next_fetch_at - time.time())
+            time.sleep(max(0.0, min(wait, deadline - time.time())))
+            interval = min(interval * 1.3, max_interval)
+        return None
+
+    def _full_text(self, msg: Dict[str, Any]) -> str:
+        if msg.get("fetchable"):
+            return self.read_message(msg["id"]) or msg.get("body", "")
+        return msg.get("body", "")
+
+    def poll_for_verification_code(self, timeout_secs: int = 120, pattern: str = r"\b\d{4,8}\b",
+                                   first_interval: float = 3.0, max_interval: float = 10.0,
+                                   since: Optional[float] = None) -> Optional[str]:
+        """Poll until a code matching `pattern` arrives; the server-extracted code wins when it matches."""
+        def extract(msg):
+            code = msg.get("code", "")
+            if code and re.fullmatch(pattern, code):
+                return code
+            for text in (msg.get("body", ""), self._full_text(msg)):
+                match = re.search(pattern, text or "")
+                if match:
+                    return match.group(0)
+            return None
+        return self._poll(extract, timeout_secs, first_interval, max_interval, since=since)
+
+    def poll_for_verification_link(self, timeout_secs: int = 120, url_pattern: str = r'https?://[^\s"\'<>]+',
+                                   first_interval: float = 3.0, max_interval: float = 10.0) -> Optional[str]:
+        """Poll until a URL matching `url_pattern` arrives (reads the full body; previews truncate links)."""
+        def extract(msg):
+            match = re.search(url_pattern, self._full_text(msg) or "")
+            return match.group(0).rstrip(".,;)\"'") if match else None
+        return self._poll(extract, timeout_secs, first_interval, max_interval)
+
+
+# ---------------------------------------------------------------------------
+# Factory
+# ---------------------------------------------------------------------------
+
+MailClient = Union[DisposableMailClient, RemailClient]
+
+
+def build_mail_client(config: Optional[Dict[str, Any]] = None) -> MailClient:
+    """
+    Build the mailbox client selected by `config["mail"]["provider"]`.
+
+    "disposable" (default) -> DisposableMailClient (free, failover chain).
+    "remail"               -> RemailClient; api_key from env REMAIL_API_KEY,
+                              else mail.remail.api_key.
+    """
+    mail_cfg = (config or {}).get("mail") or {}
+    provider = (mail_cfg.get("provider") or "disposable").lower()
+    if provider == "disposable":
+        return DisposableMailClient()
+    if provider == "remail":
+        rc = mail_cfg.get("remail") or {}
+        return RemailClient(
+            api_key=os.environ.get("REMAIL_API_KEY") or rc.get("api_key") or "",
+            project_id=rc.get("project_id"),
+            email_suffix=rc.get("email_suffix") or "outlook",
+            service_mode=rc.get("service_mode") or "code",
+            supply=rc.get("supply") or "private_first",
+            reuse_order=os.environ.get("REMAIL_REUSE_ORDER") or rc.get("reuse_order") or "",
+            proxy=rc.get("proxy"),
+        )
+    raise MailboxError(f"Unknown mail.provider {provider!r}; expected 'disposable' or 'remail'")

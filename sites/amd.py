@@ -10,7 +10,7 @@ from typing import Dict, Any, Optional
 from core.adapter import BaseSiteAdapter
 from core.identity import generate_identity
 from core.pilot import human_type, smart_click
-from core.mail_client import DisposableMailClient
+from core.mail_client import MailClient, build_mail_client
 
 
 class AmdAdapter(BaseSiteAdapter):
@@ -21,7 +21,7 @@ class AmdAdapter(BaseSiteAdapter):
 
     def __init__(self, page, context, config=None):
         super().__init__(page, context, config)
-        self.mail_client: Optional[DisposableMailClient] = None
+        self.mail_client: Optional[MailClient] = None
         self.form_submitted: bool = False
 
     def target_url(self) -> str:
@@ -39,7 +39,7 @@ class AmdAdapter(BaseSiteAdapter):
 
         use_disposable = self.config.get("defaults", {}).get("use_disposable_mail", self.config.get("use_disposable_mail", True))
         if use_disposable:
-            self.mail_client = DisposableMailClient()
+            self.mail_client = build_mail_client(self.config)
             ident = generate_identity(locale="US", mail_client=self.mail_client)
         else:
             ident = generate_identity(locale="US")

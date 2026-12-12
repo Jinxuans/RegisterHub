@@ -8,7 +8,7 @@ from typing import Dict, Any, Optional
 from core.adapter import BaseSiteAdapter
 from core.identity import generate_identity
 from core.pilot import human_type, smart_click, smart_agree_tos
-from core.mail_client import DisposableMailClient
+from core.mail_client import MailClient
 
 
 class AutomationExerciseAdapter(BaseSiteAdapter):
@@ -19,7 +19,7 @@ class AutomationExerciseAdapter(BaseSiteAdapter):
 
     def __init__(self, page, context, config=None):
         super().__init__(page, context, config)
-        self.mail_client: Optional[DisposableMailClient] = None
+        self.mail_client: Optional[MailClient] = None
 
     def target_url(self) -> str:
         return "https://automationexercise.com/signup"

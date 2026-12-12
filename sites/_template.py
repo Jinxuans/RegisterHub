@@ -7,7 +7,7 @@ from typing import Dict, Any, Optional
 from core.adapter import BaseSiteAdapter
 from core.identity import generate_identity
 from core.pilot import human_type, smart_click, smart_agree_tos
-from core.mail_client import DisposableMailClient
+from core.mail_client import MailClient, build_mail_client
 
 
 class SiteTemplateAdapter(BaseSiteAdapter):
@@ -18,7 +18,7 @@ class SiteTemplateAdapter(BaseSiteAdapter):
 
     def __init__(self, page, context, config=None):
         super().__init__(page, context, config)
-        self.mail_client: Optional[DisposableMailClient] = None
+        self.mail_client: Optional[MailClient] = None
 
     def target_url(self) -> str:
         """
@@ -35,7 +35,7 @@ class SiteTemplateAdapter(BaseSiteAdapter):
         
         # 1. Optionally hook up public disposable mailbox if email verification is enforced
         if use_disposable:
-            self.mail_client = DisposableMailClient()
+            self.mail_client = build_mail_client(self.config)
             ident = generate_identity(locale="US", mail_client=self.mail_client)
         else:
             ident = generate_identity(locale="US")

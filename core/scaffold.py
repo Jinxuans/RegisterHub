@@ -16,7 +16,7 @@ from typing import Dict, Any, Optional
 from core.adapter import BaseSiteAdapter
 from core.identity import generate_identity
 from core.pilot import human_type, smart_click, smart_agree_tos
-from core.mail_client import DisposableMailClient
+from core.mail_client import MailClient, build_mail_client
 
 
 class {class_name}(BaseSiteAdapter):
@@ -27,35 +27,57 @@ class {class_name}(BaseSiteAdapter):
 
     def __init__(self, page, context, config=None):
         super().__init__(page, context, config)
-        self.mail_client: Optional[DisposableMailClient] = None
+        self.mail_client: Optional[MailClient] = None
 
     def target_url(self) -> str:
         return "{target_url}"
 
     def prepare_identity(self) -> Dict[str, Any]:
-        """Generate synthetic credentials matching target requirements."""
-        use_disposable = self.config.get("use_disposable_mail", True)
-        if use_disposable:
-            self.mail_client = DisposableMailClient()
-            ident = generate_identity(locale="US", mail_client=self.mail_client)
-        else:
-            ident = generate_identity(locale="US")
+        """
+        Generate synthetic credentials; the mailbox is NOT rented here.
+
+        A rented mailbox may cost an order, so `_ensure_mailbox` buys it only
+        once the email field is actually on screen.
+        """
+        ident = generate_identity(locale="US")
+        self.mail_client = None
+        if self.config.get("use_disposable_mail", True):
+            ident["email"] = ""  # rented later, at the email step
 
         self.account_data = ident
         return self.account_data
 
+    def _ensure_mailbox(self, identity: Dict[str, Any]) -> None:
+        """Rent the mailbox now that the email field is visible (once per identity)."""
+        if identity.get("email"):
+            return
+        print("[*] [{site_name}] Email field visible, renting mailbox...")
+        self.mail_client = build_mail_client(self.config)
+        email = (self.mail_client.create_mailbox() or "").strip()
+        if not email:
+            raise RuntimeError("mailbox order returned an empty address")
+        identity["email"] = email
+        self.account_data["email"] = email
+
     def fill_form(self, identity: Dict[str, Any]) -> bool:
         """Fill registration form fields with humanized keystrokes."""
-        print(f"[*] [{site_name}] Starting form filling for {{identity['email']}}...")
+        print("[*] [{site_name}] Starting form filling...")
         try:
             # 1. Fill core credentials
             email_selector = {email_selector}
             password_selector = {password_selector}
             username_selector = {username_selector}
 
-            if email_selector and self.page.locator(email_selector).count() > 0:
-                print(f"    -> Typing email into {{email_selector}}...")
-                human_type(self.page, email_selector, identity["email"])
+            email_input = self.page.locator(email_selector).first
+            try:
+                email_input.wait_for(state="visible", timeout=30000)
+            except Exception:
+                print(f"[-] [{site_name}] Email field never appeared ({{email_selector}}); no mailbox bought.")
+                return False
+
+            self._ensure_mailbox(identity)
+            print(f"    -> Typing email {{identity['email']}} into {{email_selector}}...")
+            human_type(self.page, email_input, identity["email"])
 
             if password_selector and self.page.locator(password_selector).count() > 0:
                 print(f"    -> Typing password into {{password_selector}}...")

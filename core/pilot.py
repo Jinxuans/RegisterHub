@@ -64,7 +64,13 @@ def smart_click(page: Page, target: Union[str, Locator], timeout: int = 15000) -
     loc = page.locator(target) if isinstance(target, str) else target
     try:
         loc.wait_for(state="visible", timeout=timeout)
-        loc.scroll_into_view_if_needed()
+        # Scrolling is only a nicety: AWS's landing page keeps animating, so the
+        # element can stay "unstable" for the full timeout even though it is
+        # already clickable. Treat a scroll failure as non-fatal.
+        try:
+            loc.scroll_into_view_if_needed(timeout=3000)
+        except Exception:
+            pass
         
         # Wait until button is enabled if it's currently disabled
         start_time = time.time()
@@ -82,8 +88,14 @@ def smart_click(page: Page, target: Union[str, Locator], timeout: int = 15000) -
         loc.click(timeout=timeout)
         return True
     except Exception as e:
-        print(f"[Pilot] Smart click failed on {target}: {e}")
-        return False
+        # Last resort: dispatch the click directly. A real user would click the
+        # same control, and this keeps a flaky animation from failing the run.
+        try:
+            loc.first.evaluate("el => el.click()")
+            return True
+        except Exception:
+            print(f"[Pilot] Smart click failed on {target}: {e}")
+            return False
 
 
 def smart_agree_tos(page: Page) -> bool:

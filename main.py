@@ -48,7 +48,9 @@ def inspect_url(target_url: str, cdp_endpoint: str = None):
     print(f"[*] Navigating to {target_url} for heuristic form inspection...")
     
     cfg = load_config()
-    proxy_server = cfg.get("browser", {}).get("proxy") or os.environ.get("HTTP_PROXY") or os.environ.get("HTTPS_PROXY")
+    from core.runner import StandardRunner
+    runner = StandardRunner(cfg)
+    proxy_server = runner.proxy_server
     
     with sync_playwright() as p:
         if cdp_endpoint:
@@ -68,7 +70,7 @@ def inspect_url(target_url: str, cdp_endpoint: str = None):
                 "ignore_default_args": ["--enable-automation"]
             }
             if proxy_server:
-                launch_kwargs["proxy"] = {"server": proxy_server}
+                launch_kwargs["proxy"] = runner._playwright_proxy(proxy_server)
                 
             try:
                 browser = p.chromium.launch(channel="chrome", **launch_kwargs)
@@ -123,6 +125,7 @@ def inspect_url(target_url: str, cdp_endpoint: str = None):
             print(f"[-] Inspection error: {e}")
         finally:
             browser.close()
+            runner._stop_proxy_relay()
 
 
 def run_scaffold(site_name: str, target_url: str = None):
@@ -171,6 +174,7 @@ def main():
     parser.add_argument("--count", type=int, default=1, help="Number of accounts to generate")
     parser.add_argument("--url", type=str, default=None, help="Inspect URL or target URL for scaffolding")
     parser.add_argument("--cdp", type=str, default=None, help="Connect to an external Fingerprint/Anti-Detect browser CDP (e.g. http://127.0.0.1:9222)")
+    parser.add_argument("--keep-open", action="store_true", help="Keep the browser window open after tasks finish until Enter is pressed (headful only)")
     parser.add_argument("--export", type=str, default=None, choices=["csv", "json", "bitwarden"], help="Export accounts to csv, json or bitwarden format")
     parser.add_argument("command", nargs="?", default=None, help="Subcommand like 'doctor' or 'export'")
 
@@ -227,6 +231,8 @@ def main():
         return
 
     cfg = load_config()
+    if args.keep_open:
+        cfg.setdefault("browser", {})["keep_open"] = True
     from core.runner import StandardRunner
     runner = StandardRunner(cfg, cdp_endpoint=args.cdp)
 
