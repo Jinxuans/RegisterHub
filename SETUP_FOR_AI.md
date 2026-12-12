@@ -36,8 +36,9 @@ flowchart LR
 2. **代理环境嗅探**：
    - 快速探测常见本地代理端口（如 `127.0.0.1:7897` Clash/Mihomo、`:10809` v2rayN）；
    - 若任一端口处于监听状态，记录该地址备用；若无本地代理，检查系统环境变量 `HTTP_PROXY` / `HTTPS_PROXY`；
-3. **网络与临时邮箱连通性**：
-   - 内置 `core.mail_client.DisposableMailClient` 会自动调度 `mail.tm` / `tempmail.io` / `guerrillamail` 三大公网临时邮箱服务，无需本地 Docker，无需任何密钥。
+3. **网络与多模式邮箱接码**：
+   - 默认内置 `core.mail_client.DisposableMailClient`（`mail.tm` / `tempmail.io` / `guerrillamail` 三通道临时邮），零配置即可跑通；
+   - 亦自带零 Docker **内置邮箱池**（`results/builtin_mail.db`，支持 Outlook OAuth2 / iCloud 链接 / IMAP 批量导入与收件箱读信）与 **内置代理池**（`results/builtin_proxies.db`，支持静态代理 / 住宅网关 / API 提取源），可通过 Web 工作台（`http://127.0.0.1:18886`）或 Agent 工具直接管理。
 
 ---
 
@@ -90,11 +91,14 @@ python main.py demo
    - 代理策略：已自动绑定至 http://127.0.0.1:XXXX（或当前为直连模式）
    - 临时邮箱：已启用三通道自动故障转移模式 (mail.tm / tempmail.io / guerrillamail)
 2. 验收结果：
-   - 单元测试覆盖：6/6 项测试全部通过
+   - 单元测试覆盖：全部通过
    - 离线靶场验证：通过 (Task [1/1] finished successfully)
 3. 立即启动使用：
-   - 运行指定适配器：python main.py <site_name>（可选: demo, quanticdata, deepgram, amd, coarena, milionseek, automation_exercise）
+   - 可视化工作台（推荐）：双击 run_web.bat 或运行 python main.py --web --open（就绪自动打开 http://127.0.0.1:18886，含独立单屏「Token 消耗」看板 /usage 与内置 AI 对话）
+   - 命令行单站运行：python main.py --run <site_name>（内置示例: demo, automation_exercise，或通过 --scaffold / --from-har / Web「AI 对话」派生新站）
    - 交互式运行菜单：双击运行 run.bat
+4. 开发者交流与 Pro 多并发版咨询：
+   - QQ 交流群：1130324020 | Discord：https://discord.gg/USnVJ9YQX
 ```
 
 ---

@@ -8,6 +8,7 @@
     "timeout": 30000,
     "enable_stealth": true,
     "use_chrome_channel": true,
+    "proxy_mode": "direct",
     "proxy": null,
     "cdp_endpoint": null,
     "engine": "chrome",
@@ -17,7 +18,11 @@
     "window_height": 860
   },
   "mail": {
-    "provider": "disposable",
+    "provider": "tempmail",
+    "imap_server": "",
+    "imap_port": 993,
+    "imap_user": "",
+    "imap_password": "",
     "remail": {
       "api_key": null,
       "project_id": null,

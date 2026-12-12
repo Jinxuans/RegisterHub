@@ -27,8 +27,8 @@ Provider capability matrix (verified live):
 import os
 import re
 import time
+import secrets
 import uuid
-import random
 import string
 from datetime import datetime
 from typing import Optional, List, Dict, Any, Tuple, Callable, Union
@@ -53,15 +53,15 @@ class NoProviderAvailable(MailboxError):
 # ---------------------------------------------------------------------------
 
 def _random_local_part(length: int = 12) -> str:
-    """Return a random lowercase-alphanumeric local part for an address."""
+    """Return a cryptographically random lowercase-alphanumeric local part for an address."""
     alphabet = string.ascii_lowercase + string.digits
-    return "".join(random.choices(alphabet, k=length))
+    return "".join(secrets.choice(alphabet) for _ in range(length))
 
 
 def _random_password(length: int = 16) -> str:
-    """Return a random password suitable for provider account creation."""
+    """Return a cryptographically random password suitable for provider account creation."""
     alphabet = string.ascii_letters + string.digits + "!@#$%"
-    return "".join(random.choices(alphabet, k=length))
+    return "".join(secrets.choice(alphabet) for _ in range(length))
 
 
 # ---------------------------------------------------------------------------
@@ -132,8 +132,11 @@ class _MailTmBackend:
         )
         r.raise_for_status()
         j = r.json()
-        # mail.tm exposes text; html carries the richer body when text is empty.
-        return "\n".join(filter(None, [j.get("subject", ""), j.get("text", ""), j.get("html", "")]))
+        # mail.tm returns `html` as a list of HTML strings; normalize before join.
+        raw_html = j.get("html") or ""
+        if isinstance(raw_html, list):
+            raw_html = "\n".join(str(part) for part in raw_html if part)
+        return "\n".join(filter(None, [str(j.get("subject") or ""), str(j.get("text") or ""), str(raw_html)]))
 
 
 # ---------------------------------------------------------------------------
@@ -420,12 +423,20 @@ class DisposableMailClient:
                 mid = msg.get("id")
                 if mid in seen:
                     continue
-                seen.add(mid)
 
-                text = msg.get("body") or self.read_message(mid)
-                match = re.search(pattern, text or "")
+                excerpt = msg.get("body") or ""
+                match = re.search(pattern, excerpt)
                 if match:
+                    seen.add(mid)
                     return match.group(0)
+                full_text = self.read_message(mid)
+                if full_text:
+                    # Only mark message as seen once its full body was actually fetched
+                    seen.add(mid)
+                    if full_text != excerpt:
+                        match = re.search(pattern, full_text)
+                        if match:
+                            return match.group(0)
 
             time.sleep(interval)
             interval = min(interval * 1.3, max_interval)
@@ -452,12 +463,20 @@ class DisposableMailClient:
                 mid = msg.get("id")
                 if mid in seen:
                     continue
-                seen.add(mid)
 
-                text = msg.get("body") or self.read_message(mid)
-                match = re.search(url_pattern, text or "")
+                excerpt = msg.get("body") or ""
+                match = re.search(url_pattern, excerpt)
                 if match:
+                    seen.add(mid)
                     return match.group(0).rstrip(".,;)\"'")
+                full_text = self.read_message(mid)
+                if full_text:
+                    # Only mark message as seen once its full body was actually fetched
+                    seen.add(mid)
+                    if full_text != excerpt:
+                        match = re.search(url_pattern, full_text)
+                        if match:
+                            return match.group(0).rstrip(".,;)\"'")
 
             time.sleep(interval)
             interval = min(interval * 1.3, max_interval)
@@ -724,13 +743,13 @@ def build_mail_client(config: Optional[Dict[str, Any]] = None) -> MailClient:
     """
     Build the mailbox client selected by `config["mail"]["provider"]`.
 
-    "disposable" (default) -> DisposableMailClient (free, failover chain).
+    "disposable" / "tempmail" (default) -> DisposableMailClient (free, failover chain).
     "remail"               -> RemailClient; api_key from env REMAIL_API_KEY,
                               else mail.remail.api_key.
     """
     mail_cfg = (config or {}).get("mail") or {}
     provider = (mail_cfg.get("provider") or "disposable").lower()
-    if provider == "disposable":
+    if provider in ("disposable", "tempmail"):
         return DisposableMailClient()
     if provider == "remail":
         rc = mail_cfg.get("remail") or {}
@@ -743,4 +762,7 @@ def build_mail_client(config: Optional[Dict[str, Any]] = None) -> MailClient:
             reuse_order=os.environ.get("REMAIL_REUSE_ORDER") or rc.get("reuse_order") or "",
             proxy=rc.get("proxy"),
         )
-    raise MailboxError(f"Unknown mail.provider {provider!r}; expected 'disposable' or 'remail'")
+    raise MailboxError(
+        f"Unknown mail.provider {provider!r}; expected 'disposable', 'tempmail' or 'remail' "
+        "('builtin' and 'imap' are wired by the adapter's prepare_identity)"
+    )

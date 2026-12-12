@@ -8,6 +8,12 @@ import functools
 from typing import Optional, Union, Callable
 from playwright.sync_api import Page, Locator
 
+from core.solver import (
+    auto_solve_turnstile_or_recaptcha,
+    cf_solved,
+    cf_token_present,
+)
+
 
 def retry_on_failure(max_retries: int = 3, initial_delay: float = 1.0, backoff_factor: float = 1.5):
     """
@@ -37,7 +43,7 @@ def human_type(page: Page, target: Union[str, Locator], text: str, min_delay: fl
     Type text character-by-character with natural human cadence,
     including slight keystroke jitter, to defeat basic keystroke dynamics bot detection.
     """
-    loc = page.locator(target) if isinstance(target, str) else target
+    loc = page.locator(target).first if isinstance(target, str) else target
     loc.wait_for(state="visible", timeout=10000)
     loc.scroll_into_view_if_needed()
     loc.click()
@@ -61,7 +67,7 @@ def smart_click(page: Page, target: Union[str, Locator], timeout: int = 15000) -
     """
     Click an element after ensuring it is visible, in viewport, and enabled (not disabled).
     """
-    loc = page.locator(target) if isinstance(target, str) else target
+    loc = page.locator(target).first if isinstance(target, str) else target
     try:
         loc.wait_for(state="visible", timeout=timeout)
         # Scrolling is only a nicety: AWS's landing page keeps animating, so the
@@ -119,12 +125,36 @@ def smart_agree_tos(page: Page) -> bool:
         try:
             locs = page.locator(sel)
             count = locs.count()
-            if count > 0:
-                for i in range(count):
-                    box = locs.nth(i)
-                    if box.is_visible() and not box.is_checked():
-                        box.check(force=True)
+            checked_any = False
+            for i in range(count):
+                box = locs.nth(i)
+                if box.is_checked():
+                    checked_any = True
+                    continue
+                if box.is_visible():
+                    box.check(force=True)
+                    time.sleep(random.uniform(0.1, 0.2))
+                    if box.is_checked():
+                        checked_any = True
+                else:
+                    # Custom checkbox pattern: hidden <input> paired with visible <label>
+                    clicked = False
+                    box_id = (box.get_attribute("id") or "").strip()
+                    if box_id:
+                        lbl = page.locator(f'label[for="{box_id}"]').first
+                        if lbl.count() > 0 and lbl.is_visible():
+                            lbl.click()
+                            clicked = True
+                    if not clicked:
+                        parent_lbl = box.locator("xpath=ancestor::label[1]")
+                        if parent_lbl.count() > 0 and parent_lbl.is_visible():
+                            parent_lbl.click()
+                            clicked = True
+                    if clicked:
                         time.sleep(random.uniform(0.1, 0.2))
+                        if box.is_checked():
+                            checked_any = True
+            if checked_any:
                 return True
         except Exception:
             continue
@@ -196,4 +226,4 @@ def smart_create_key_flow(page: Page, default_name: str = "AutoKey", timeout: in
         except Exception:
             continue
 
-    return filled
+    return False

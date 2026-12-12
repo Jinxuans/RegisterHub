@@ -3,11 +3,13 @@ Site Adapter Development Template.
 Copy or scaffold this file to create a new target site automation adapter.
 """
 import time
+from pathlib import Path
 from typing import Dict, Any, Optional
 from core.adapter import BaseSiteAdapter
 from core.identity import generate_identity
 from core.pilot import human_type, smart_click, smart_agree_tos
-from core.mail_client import MailClient, build_mail_client
+from core.mail_client import build_mail_client
+from core.imap_mail import BuiltinPoolMailClient, SingleImapMailClient
 
 
 class SiteTemplateAdapter(BaseSiteAdapter):
@@ -18,7 +20,7 @@ class SiteTemplateAdapter(BaseSiteAdapter):
 
     def __init__(self, page, context, config=None):
         super().__init__(page, context, config)
-        self.mail_client: Optional[MailClient] = None
+        self.mail_client: Optional[Any] = None
 
     def target_url(self) -> str:
         """
@@ -30,15 +32,38 @@ class SiteTemplateAdapter(BaseSiteAdapter):
         """
         [TODO]: Customize synthetic identity generation.
         Supports locale switching: generate_identity(locale='US'|'UK'|'DE')
+        Automatically switches between DisposableMailClient and SingleImapMailClient via config.json.
         """
-        use_disposable = self.config.get("use_disposable_mail", True)
-        
-        # 1. Optionally hook up public disposable mailbox if email verification is enforced
-        if use_disposable:
-            self.mail_client = build_mail_client(self.config)
-            ident = generate_identity(locale="US", mail_client=self.mail_client)
+        defaults = self.config.get("defaults") or {}
+        mail_cfg = self.config.get("mail") or {}
+        mail_provider = str(mail_cfg.get("provider") or "").strip().lower()
+        use_disposable = defaults.get("use_disposable_mail", self.config.get("use_disposable_mail", True))
+        locale = defaults.get("country", "US")
+        pwd_len = int(defaults.get("password_length", 14) or 14)
+
+        # 1. Hook up built-in mail pool, single-account IMAP, or build_mail_client (tempmail/remail) based on config.json
+        if mail_provider == "builtin":
+            db_path = Path(self.config.get("output_dir", "./results")) / "builtin_mail.db"
+            self.mail_client = BuiltinPoolMailClient(db_path=db_path, owner="site_template")
+            ident = generate_identity(locale=locale, mail_client=self.mail_client, password_length=pwd_len)
+        elif mail_provider == "imap" or (not mail_provider and not use_disposable):
+            ident = generate_identity(locale=locale, password_length=pwd_len)
+            imap_server = str(mail_cfg.get("imap_server") or "").strip()
+            imap_user = str(mail_cfg.get("imap_user") or "").strip()
+            imap_password = str(mail_cfg.get("imap_password") or "")
+            if imap_server and imap_user and imap_password:
+                self.mail_client = SingleImapMailClient(
+                    server=imap_server,
+                    port=int(mail_cfg.get("imap_port") or 993),
+                    user=imap_user,
+                    password=imap_password,
+                )
+                ident["email"] = imap_user
+            elif self.config.get("email"):
+                ident["email"] = str(self.config["email"]).strip()
         else:
-            ident = generate_identity(locale="US")
+            self.mail_client = build_mail_client(self.config)
+            ident = generate_identity(locale=locale, mail_client=self.mail_client, password_length=pwd_len)
 
         self.account_data = ident
         return self.account_data
@@ -116,16 +141,21 @@ class SiteTemplateAdapter(BaseSiteAdapter):
                 return False
 
             # Wait for response redirect or confirmation message
-            self.page.wait_for_timeout(4000)
+            time.sleep(4.0)
             current_url = self.page.url
 
-            # [TODO]: Define success criteria (URL changes or success message appears)
-            if "dashboard" in current_url or "welcome" in current_url or "confirm" in current_url:
+            # [TODO]: Define explicit success criteria (never treat ambiguous pages as success)
+            if any(kw in current_url.lower() for kw in ("dashboard", "welcome", "confirm", "onboarding")):
                 print(f"[+] Registration success confirmed! Current URL: {current_url}")
                 return True
 
-            print("[+] Form submitted without critical errors.")
-            return True
+            error_loc = self.page.locator('.error, [role="alert"], .alert-danger').first
+            if error_loc.count() > 0 and error_loc.is_visible():
+                print(f"[-] Rejected by site error banner: {(error_loc.text_content() or '')[:100]}")
+                return False
+
+            print("[!] Ambiguous result state after submission; snapshot captured for review.")
+            return False
 
         except Exception as e:
             print(f"[-] Submission confirmation failed: {e}")

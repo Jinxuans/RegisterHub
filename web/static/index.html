@@ -1,0 +1,1056 @@
+<!doctype html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/static/favicon.png?v=userbolt2" />
+  <link rel="icon" type="image/svg+xml" href="/static/logo.svg?v=userbolt2" />
+  <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico?v=userbolt2" />
+  <title>RegisterHub Lite · 开源社区工作台</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('rh_lite_theme') || 'dark';
+        var el = document.documentElement;
+        el.classList.remove('dark', 'light');
+        el.classList.add(t === 'light' ? 'light' : 'dark');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/app.css?v=morph3" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- 左侧悬浮导航栏（与 Studio / PRO 同源设计） -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-card">
+        <div class="brand-head">
+          <div class="brand-row">
+            <div class="brand-icon" aria-hidden="true">
+              <img src="/static/logo.svg?v=userbolt2" alt="RegisterHub Lite Logo" width="30" height="30" />
+            </div>
+            <div class="brand-meta">
+              <div class="brand-title">RegisterHub Lite</div>
+              <div class="brand-sub">开源社区工作台</div>
+            </div>
+          </div>
+        </div>
+
+        <nav class="nav-scroll" role="tablist">
+          <div class="nav-group">
+            <div class="nav-heading">核心与资产</div>
+            <button type="button" class="nav-item active" data-view="overview" title="核心与资产 · 总览仪表盘">
+              <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg></span>
+              <span class="nav-label">总览仪表盘</span>
+            </button>
+            <button type="button" class="nav-item" data-view="agent" title="核心与资产 · AI 直跑">
+              <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span>
+              <span class="nav-label">AI 直跑</span>
+              <span id="nav-badge-agent" class="nav-badge blue hidden">1</span>
+            </button>
+            <button type="button" class="nav-item" data-view="runner" title="核心与资产 · 单站试跑">
+              <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg></span>
+              <span class="nav-label">单站试跑</span>
+              <span id="nav-badge-runner" class="nav-badge blue hidden">1</span>
+            </button>
+            <button type="button" class="nav-item" data-view="accounts" title="核心与资产 · 账号与 Key">
+              <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+              <span class="nav-label">账号与 Key</span>
+              <span id="nav-badge-accounts" class="nav-badge muted hidden">0</span>
+            </button>
+            <button type="button" class="nav-item" data-view="snapshots" title="核心与资产 · 失败与快照">
+              <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></span>
+              <span class="nav-label">失败与快照</span>
+              <span id="nav-badge-snapshots" class="nav-badge amber hidden">0</span>
+            </button>
+          </div>
+
+          <div class="nav-group">
+            <div class="nav-heading">开发与工具</div>
+            <button type="button" class="nav-item" data-view="scaffold" title="开发与工具 · 站点工坊">
+              <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span>
+              <span class="nav-label">站点工坊</span>
+            </button>
+            <button type="button" class="nav-item" data-view="layout" title="开发与工具 · 视窗标定">
+              <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></span>
+              <span class="nav-label">视窗标定</span>
+              <span class="nav-badge muted">6套</span>
+            </button>
+            <button type="button" class="nav-item" data-view="tools" title="开发与工具 · 实用工具箱">
+              <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>
+              <span class="nav-label">实用工具箱</span>
+            </button>
+          </div>
+
+          <div class="nav-group">
+            <div class="nav-heading">运维与配置</div>
+            <button type="button" class="nav-item" data-view="doctor" title="运维与配置 · 环境诊断">
+              <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg></span>
+              <span class="nav-label">环境诊断</span>
+              <span id="nav-badge-doctor" class="nav-badge rose hidden">0</span>
+            </button>
+            <button type="button" class="nav-item" data-view="config" title="运维与配置 · 运行配置">
+              <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span>
+              <span class="nav-label">运行配置</span>
+            </button>
+            <button type="button" class="nav-item" data-view="llm" title="运维与配置 · LLM 配置">
+              <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg></span>
+              <span class="nav-label">LLM 配置</span>
+            </button>
+          </div>
+        </nav>
+
+        <!-- 左下角环境心跳卡 -->
+        <div class="sidebar-foot">
+          <button type="button" id="heartbeat-card" class="heartbeat-card">
+            <div class="hb-top">
+              <span class="hb-title">
+                <span class="dot emerald" id="hb-dot"></span>
+                <span>环境心跳</span>
+              </span>
+              <span id="hb-summary" class="hb-stat mono">检测中…</span>
+            </div>
+            <div class="hb-rows">
+              <div class="hb-row"><span>并发模式</span><span class="mono">单线程 Safe</span></div>
+              <div class="hb-row"><span>接码通道</span><span class="mono">临时邮 + IMAP</span></div>
+              <div class="hb-row"><span>开源协议</span><span class="mono">Apache 2.0</span></div>
+            </div>
+          </button>
+          <div class="sidebar-ver">
+            <span class="mono">Lite v2.0</span>
+            <span class="ver-ok mono">本机免密直连</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右侧主画布 -->
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="btn-toggle-sidebar" class="icon-btn" title="展开 / 收起侧边栏">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+          </button>
+          <div class="page-head-inline">
+            <span id="topbar-group" class="topbar-crumb">核心与资产</span>
+            <span class="topbar-sep">/</span>
+            <h1 id="topbar-title">总览仪表盘</h1>
+            <span class="badge emerald">开源社区版 · Lite</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" id="btn-global-refresh" class="icon-btn" title="刷新当前页面数据">
+            <svg id="icon-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+          </button>
+          <button type="button" id="btn-theme-toggle" class="icon-btn" title="切换浅色 / 暗黑主题">
+            <svg id="icon-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="canvas">
+        <div class="canvas-inner">
+          <!-- ==================== 0. 总览仪表盘 Overview ==================== -->
+          <section id="view-overview" class="view active">
+            <div class="kpi-grid">
+              <button type="button" class="kpi-card" data-jump="accounts">
+                <div class="kpi-top"><span>本地成号 / 有效 Key</span><span class="kpi-ico emerald"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg></span></div>
+                <div id="ov-accounts" class="kpi-val tabular-nums">0</div>
+                <div id="ov-keys-sub" class="kpi-hint">支持 4 列 API Key 导出</div>
+              </button>
+              <button type="button" class="kpi-card" data-jump="runner">
+                <div class="kpi-top"><span>本地站点适配器</span><span class="kpi-ico sky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></span></div>
+                <div id="ov-adapters" class="kpi-val tabular-nums">0</div>
+                <div id="ov-running-sub" class="kpi-hint">单线程安全互斥</div>
+              </button>
+              <button type="button" class="kpi-card" data-jump="snapshots">
+                <div class="kpi-top"><span>失败记录 / 现场快照</span><span class="kpi-ico amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></span></div>
+                <div id="ov-failures" class="kpi-val tabular-nums">0</div>
+                <div id="ov-snaps-sub" class="kpi-hint">异常自动保存截图</div>
+              </button>
+              <button type="button" class="kpi-card" data-jump="doctor">
+                <div class="kpi-top"><span>环境健康探针</span><span class="kpi-ico violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg></span></div>
+                <div id="ov-doctor" class="kpi-val tabular-nums">—</div>
+                <div id="ov-doctor-sub" class="kpi-hint">零依赖本地探针</div>
+              </button>
+            </div>
+
+            <div class="card toolbar-strip">
+              <span class="strip-label">快捷工作流</span>
+              <div class="actions">
+                <button type="button" class="btn btn-primary btn-sm" data-jump="agent">AI 直跑</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-jump="runner">启动单站试跑</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-jump="accounts">账号与 Key</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-jump="scaffold">站点工坊</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-jump="layout">6 套视窗标定</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-jump-ipscore">IP 纯净度打分</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-jump-har">HAR 抓包提炼</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-jump="config">代理 / IMAP 配置</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-jump="llm">LLM 配置</button>
+              </div>
+            </div>
+
+            <div class="split-equal">
+              <div class="card">
+                <div class="card-head compact">
+                  <div>
+                    <h2 class="card-title">近 7 日单线程运行动态</h2>
+                    <p class="card-sub">来自本地持久化任务日志与 failed.txt 真实统计</p>
+                  </div>
+                  <div class="legend-row">
+                    <span><i class="lg-dot emerald"></i>成功</span>
+                    <span><i class="lg-dot rose"></i>失败</span>
+                  </div>
+                </div>
+                <div id="ov-chart" class="mini-chart"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head compact">
+                  <div>
+                    <h2 class="card-title">近期运行任务</h2>
+                    <p class="card-sub">点击可跳转日志终端回放历史输出</p>
+                  </div>
+                  <button type="button" class="btn btn-ghost btn-sm" data-jump="runner">进入试跑 →</button>
+                </div>
+                <div id="ov-recent-jobs" class="history-list tall"></div>
+              </div>
+            </div>
+
+            <div class="split-equal">
+              <div class="card">
+                <div class="card-head compact">
+                  <div>
+                    <h2 class="card-title">快速启动站点适配器</h2>
+                    <p class="card-sub">已诚实标注适配器层级，点击即可直达单站试跑或审查源码</p>
+                  </div>
+                  <button type="button" class="btn btn-ghost btn-sm" data-jump="scaffold">全部源码 →</button>
+                </div>
+                <div id="ov-adapter-grid" class="adapter-grid"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head compact">
+                  <div>
+                    <h2 class="card-title">最新本地产出账号</h2>
+                    <p class="card-sub">实时读取 results/accounts.txt 最新成号记录，支持一键复制</p>
+                  </div>
+                  <button type="button" class="btn btn-ghost btn-sm" data-jump="accounts">全量台账 →</button>
+                </div>
+                <div id="ov-recent-accounts" class="history-list tall"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== 1. 环境诊断 Doctor ==================== -->
+          <section id="view-doctor" class="view">
+            <div class="card toolbar-strip">
+              <div>
+                <div class="card-title">环境真执行诊断 (Doctor)</div>
+                <div class="card-sub">逐项执行真实探针：Python、Playwright、Chrome 渠道、OpenCV 模板匹配、目录写权限与配置代理网络。</div>
+              </div>
+              <button type="button" id="btn-run-doctor" class="btn btn-primary btn-sm">重新全量体检</button>
+            </div>
+            <div id="doctor-banner" class="banner muted">正在执行环境体检…</div>
+            <div id="doctor-grid" class="check-grid"></div>
+          </section>
+
+          <!-- ==================== 2. 单站试跑 Runner ==================== -->
+          <section id="view-runner" class="view">
+            <div class="split-2">
+              <div class="card">
+                <div class="card-head compact">
+                  <div>
+                    <h2 class="card-title">选择站点适配器</h2>
+                    <p class="card-sub">严格单任务互斥 · 支持本次临时覆盖参数</p>
+                  </div>
+                  <span class="badge sky">单线程</span>
+                </div>
+
+                <div class="search-wrap">
+                  <input id="adapter-search" type="text" placeholder="搜索适配器名或域名…" />
+                </div>
+                <div id="adapter-list" class="adapter-list"></div>
+
+                <div class="form-grid compact-grid">
+                  <div class="form-group">
+                    <label for="run-count">运行数量 (1–20)</label>
+                    <input id="run-count" type="number" min="1" max="20" value="1" />
+                  </div>
+                  <div class="form-group">
+                    <label>本次窗口模式</label>
+                    <div class="seg-group full" id="run-headless-group">
+                      <button type="button" class="seg-btn active" data-hl="auto">跟随配置</button>
+                      <button type="button" class="seg-btn" data-hl="false">有头</button>
+                      <button type="button" class="seg-btn" data-hl="true">无头</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-group" style="margin-top:10px">
+                  <label for="run-custom-email">本次指定自定义邮箱（可选，不改全局配置）</label>
+                  <input id="run-custom-email" type="text" class="mono" placeholder="留空自动分配临时邮或脚本默认逻辑" />
+                </div>
+
+                <div class="actions">
+                  <button type="button" id="btn-start-run" class="btn btn-primary flex-1">启动单线程试跑</button>
+                  <button type="button" id="btn-stop-run" class="btn btn-danger" disabled>停止</button>
+                </div>
+
+                <div class="divider"></div>
+                <div class="sub-head"><span>最近运行记录（持久化落盘）</span></div>
+                <div id="job-history" class="history-list"></div>
+              </div>
+
+              <div class="card console-card">
+                <div class="console-head">
+                  <div class="console-status-wrap">
+                    <span id="console-dot" class="dot neutral"></span>
+                    <span id="console-status" class="mono">等待任务启动…</span>
+                  </div>
+                  <div class="actions">
+                    <div class="seg-group" id="log-filter-group">
+                      <button type="button" class="seg-btn active" data-lvl="all">全部</button>
+                      <button type="button" class="seg-btn" data-lvl="ok">成功</button>
+                      <button type="button" class="seg-btn" data-lvl="warn">警告</button>
+                      <button type="button" class="seg-btn" data-lvl="error">报错</button>
+                    </div>
+                    <button type="button" id="btn-clear-log" class="btn btn-ghost btn-sm">清屏</button>
+                  </div>
+                </div>
+                <pre id="console-log" class="console-body">尚未运行任务。点击左侧适配器开始试跑，刷新页面会自动重连运行中的任务。</pre>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== 3. 账号与 Key 导出 ==================== -->
+          <section id="view-accounts" class="view">
+            <div class="kpi-grid cols-3">
+              <button type="button" class="kpi-card" data-acc-filter="all">
+                <div class="kpi-top"><span>总成功账号</span></div>
+                <div id="acc-kpi-total" class="kpi-val tabular-nums">0</div>
+                <div class="kpi-hint">来自 results/accounts.txt</div>
+              </button>
+              <button type="button" class="kpi-card" data-acc-filter="with_key">
+                <div class="kpi-top"><span>含 API Key / 产物</span></div>
+                <div id="acc-kpi-keys" class="kpi-val tabular-nums emerald-text">0</div>
+                <div class="kpi-hint">完整保留 4 列凭据无损导出</div>
+              </button>
+              <button type="button" class="kpi-card" data-acc-filter="plain">
+                <div class="kpi-top"><span>普通登录账号</span></div>
+                <div id="acc-kpi-plain" class="kpi-val tabular-nums sky-text">0</div>
+                <div class="kpi-hint">标准邮箱 + 密码 + 用户名</div>
+              </button>
+            </div>
+
+            <div class="card toolbar-strip">
+              <div class="actions">
+                <div class="search-wrap inline">
+                  <input id="accounts-search" type="text" placeholder="搜邮箱 / 用户名 / Key…" />
+                </div>
+                <div class="seg-group" id="acc-filter-group">
+                  <button type="button" class="seg-btn active" data-af="all">全部</button>
+                  <button type="button" class="seg-btn" data-af="with_key">仅含 Key</button>
+                  <button type="button" class="seg-btn" data-af="plain">普通号</button>
+                </div>
+                <input id="acc-test-base" type="text" class="mono inline-url" placeholder="单 Key 测活 Base URL（可选，如 https://api.groq.com/openai/v1）" />
+              </div>
+              <div class="actions">
+                <button type="button" id="btn-toggle-secrets" class="btn btn-secondary btn-sm">显示明文</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-export="csv">CSV</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-export="json">JSON</button>
+                <button type="button" class="btn btn-primary btn-sm" data-export="bitwarden">Bitwarden</button>
+                <button type="button" id="btn-clear-accounts" class="btn btn-ghost btn-sm">清空</button>
+              </div>
+            </div>
+
+            <div class="card table-card">
+              <div id="accounts-empty" class="empty-box hidden">
+                暂无匹配的本地账号记录。先在「单站试跑」运行 <code>demo</code> 或其他适配器生成数据。
+              </div>
+              <div class="table-scroll">
+                <table id="accounts-table" class="data-table hidden">
+                  <thead>
+                    <tr>
+                      <th>邮箱</th>
+                      <th>密码</th>
+                      <th>用户名</th>
+                      <th>API Key / 产物</th>
+                      <th style="text-align:right">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="accounts-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== 4. 开源实用工具箱 Tools Lite ==================== -->
+          <section id="view-tools" class="view">
+            <div class="card toolbar-strip">
+              <div class="seg-group" id="tools-tab-group">
+                <button type="button" class="seg-btn active" data-tool="identity">身份与强密码</button>
+                <button type="button" class="seg-btn" data-tool="ipscore">IP 纯净度打分</button>
+                <button type="button" class="seg-btn" data-tool="har">HAR 抓包提炼</button>
+                <button type="button" class="seg-btn" data-tool="tempmail">在线临时收件箱</button>
+                <button type="button" class="seg-btn" data-tool="totp">2FA TOTP 验证器</button>
+                <button type="button" class="seg-btn" data-tool="card">Luhn 测试卡</button>
+              </div>
+              <span class="badge emerald">零依赖 · 纯本地算法 / 直连公共临时邮</span>
+            </div>
+
+            <!-- Tool 1: Identity -->
+            <div id="tool-panel-identity" class="tool-panel active">
+              <div class="card toolbar-strip">
+                <div class="actions">
+                  <div class="seg-group" id="id-country-group">
+                    <button type="button" class="seg-btn active" data-cc="US">美国 US</button>
+                    <button type="button" class="seg-btn" data-cc="UK">英国 UK</button>
+                    <button type="button" class="seg-btn" data-cc="DE">德国 DE</button>
+                  </div>
+                  <input id="id-domain" type="text" class="mono inline-url" placeholder="自定义邮箱域（可选，如 example.com）" />
+                  <input id="id-pwlen" type="number" min="10" max="32" value="14" style="width:76px" title="密码长度" />
+                </div>
+                <button type="button" id="btn-gen-identity" class="btn btn-primary btn-sm">立即生成 2 份</button>
+              </div>
+              <div id="identity-grid" class="split-equal"></div>
+            </div>
+
+            <!-- Tool 1.5: IP Purity & Risk Scorer -->
+            <div id="tool-panel-ipscore" class="tool-panel">
+              <div class="card">
+                <div class="card-head compact">
+                  <div>
+                    <h2 class="card-title">IP 纯净度与风控打分 (0–100 分 · S / A / B / D)</h2>
+                    <p class="card-sub">实时检测当前代理出口或任意 IP 的住宅/机房属性、VPN/Tor/滥用分与目标站放行表现。</p>
+                  </div>
+                  <button type="button" id="btn-ip-score" class="btn btn-primary btn-sm">立即检测并打分</button>
+                </div>
+                <div class="form-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+                  <div class="form-group">
+                    <label for="ips-ip">指定 IP（留空测当前出口）</label>
+                    <input id="ips-ip" type="text" class="mono" placeholder="例如 1.1.1.1 或留空" />
+                  </div>
+                  <div class="form-group">
+                    <label for="ips-proxy">指定代理（留空用 config.json 代理）</label>
+                    <input id="ips-proxy" type="text" class="mono" placeholder="http://127.0.0.1:7897" />
+                  </div>
+                  <div class="form-group">
+                    <label for="ips-target">附加目标站放行探测（可选）</label>
+                    <input id="ips-target" type="url" class="mono" placeholder="https://example.com" />
+                  </div>
+                </div>
+                <div id="ips-result" style="margin-top:14px">
+                  <div class="empty-box">点击右上角「立即检测并打分」评估当前出口 IP 或指定 IP 纯净度。</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tool 1.8: Offline HAR Protocol Extractor -->
+            <div id="tool-panel-har" class="tool-panel">
+              <div class="card">
+                <div class="card-head compact">
+                  <div>
+                    <h2 class="card-title">离线 HAR 抓包提炼协议注册链</h2>
+                    <p class="card-sub">将浏览器 F12 导出的 <code>.har</code> 文件拖入或粘贴，自动过滤静态噪音，提取注册 API 链、鉴权信号与可直接复用的 Python 协议骨架。</p>
+                  </div>
+                  <div class="actions">
+                    <label class="btn btn-secondary btn-sm" style="cursor:pointer">
+                      <span>上传 .har 文件</span>
+                      <input id="har-file" type="file" accept=".har,.json" class="hidden" />
+                    </label>
+                    <button type="button" id="btn-parse-har" class="btn btn-primary btn-sm">提炼 API 链与骨架</button>
+                  </div>
+                </div>
+                <div class="form-grid" style="margin-bottom:10px">
+                  <div class="form-group">
+                    <label for="har-site">站点代号（可选，默认从域名提取）</label>
+                    <input id="har-site" type="text" class="mono" placeholder="例如 acme" />
+                  </div>
+                  <div class="form-group">
+                    <label>自动识别特征</label>
+                    <div id="har-signals" class="actions" style="min-height:36px">
+                      <span class="badge neutral">等待上传或粘贴 HAR JSON</span>
+                    </div>
+                  </div>
+                </div>
+                <textarea id="har-text" rows="5" class="mono har-textarea" placeholder='粘贴浏览器 Network 面板导出的 HAR JSON（{"log": {"entries": [...]}}）…'></textarea>
+                <div id="har-result" class="hidden" style="margin-top:14px">
+                  <div class="split-equal">
+                    <div>
+                      <div class="sub-head">提炼出的核心业务请求 (<span id="har-steps-count">0</span>)</div>
+                      <div id="har-steps-list" class="history-list tall" style="max-height:300px"></div>
+                    </div>
+                    <div>
+                      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                        <div class="sub-head" style="margin:0">自动生成的 Python 协议骨架</div>
+                        <button type="button" id="btn-copy-har-code" class="btn btn-secondary btn-sm">复制骨架代码</button>
+                      </div>
+                      <pre id="har-skeleton" class="code-box" style="margin-top:0;max-height:300px"></pre>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tool 2: Live Temp-Mail Inbox -->
+            <div id="tool-panel-tempmail" class="tool-panel">
+              <div class="card">
+                <div class="card-head compact">
+                  <div>
+                    <h2 class="card-title">在线临时邮箱收件箱 (mail.tm / guerrillamail / tempmail.io)</h2>
+                    <p class="card-sub">一键申领免费临时邮箱并实时轮询收信，自动高亮提取 4–8 位验证码一键复制。</p>
+                  </div>
+                  <div class="actions">
+                    <button type="button" id="btn-tm-new" class="btn btn-primary btn-sm">申请新临时邮箱</button>
+                    <button type="button" id="btn-tm-refresh" class="btn btn-secondary btn-sm" disabled>刷新收件箱</button>
+                  </div>
+                </div>
+                <div id="tm-addr-bar" class="tm-bar hidden">
+                  <div>
+                    <div class="card-sub">当前活跃临时邮箱（<span id="tm-provider" class="mono">—</span>）</div>
+                    <div id="tm-email" class="mono tm-email-val">—</div>
+                  </div>
+                  <div class="actions">
+                    <button type="button" id="btn-tm-copy" class="btn btn-secondary btn-sm">复制邮箱</button>
+                    <button type="button" id="btn-tm-use" class="btn btn-primary btn-sm">带入单站试跑 →</button>
+                  </div>
+                </div>
+                <div id="tm-messages" class="tm-msgs">
+                  <div class="empty-box">点击右上角「申请新临时邮箱」，即可开始实时接收验证码邮件。</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tool 3: RFC 6238 TOTP -->
+            <div id="tool-panel-totp" class="tool-panel">
+              <div class="split-2">
+                <div class="card">
+                  <div class="card-head compact">
+                    <div>
+                      <h2 class="card-title">本机收藏的 2FA 密钥</h2>
+                      <p class="card-sub">仅存在当前浏览器 localStorage</p>
+                    </div>
+                  </div>
+                  <div id="totp-saved-list" class="history-list tall"></div>
+                </div>
+                <div class="card">
+                  <div class="card-head compact">
+                    <div>
+                      <h2 class="card-title">实时 TOTP 6 位动态口令 (RFC 6238)</h2>
+                      <p class="card-sub">每秒倒计时并在 30 秒周期翻页时自动刷新</p>
+                    </div>
+                  </div>
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label for="totp-label">备注名</label>
+                      <input id="totp-label" type="text" placeholder="如 GitHub 账号" />
+                    </div>
+                    <div class="form-group">
+                      <label for="totp-secret">Base32 Secret</label>
+                      <input id="totp-secret" type="text" class="mono" value="JBSWY3DPEHPK3PXP" placeholder="JBSWY3DPEHPK3PXP" />
+                    </div>
+                  </div>
+                  <div class="totp-box">
+                    <div class="totp-left">
+                      <div class="totp-ring">
+                        <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" class="ring-bg"/><circle id="totp-arc" cx="24" cy="24" r="20" class="ring-fg"/></svg>
+                        <span id="totp-sec" class="mono">30s</span>
+                      </div>
+                      <div>
+                        <div class="card-sub">当前 6 位动态验证码 <span id="totp-err-badge" class="badge rose hidden">密钥无效</span></div>
+                        <div id="totp-code" class="mono totp-digits">--- ---</div>
+                      </div>
+                    </div>
+                    <div class="actions">
+                      <button type="button" id="btn-totp-copy" class="btn btn-primary btn-sm">复制验证码</button>
+                      <button type="button" id="btn-totp-save" class="btn btn-secondary btn-sm">收藏密钥</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tool 4: Luhn Cards -->
+            <div id="tool-panel-card" class="tool-panel">
+              <div class="card toolbar-strip">
+                <div class="actions">
+                  <div class="seg-group" id="card-brand-group">
+                    <button type="button" class="seg-btn active" data-brand="visa">Visa</button>
+                    <button type="button" class="seg-btn" data-brand="mastercard">Mastercard</button>
+                    <button type="button" class="seg-btn" data-brand="amex">Amex</button>
+                    <button type="button" class="seg-btn" data-brand="discover">Discover</button>
+                    <button type="button" class="seg-btn" data-brand="jcb">JCB</button>
+                  </div>
+                  <input id="card-bin" type="text" class="mono" style="width:165px" placeholder="自定义 BIN (如 424242)" />
+                </div>
+                <div class="actions">
+                  <button type="button" id="btn-copy-all-cards" class="btn btn-secondary btn-sm">批量复制</button>
+                  <button type="button" id="btn-gen-cards" class="btn btn-primary btn-sm">生成 Luhn 测试卡</button>
+                </div>
+              </div>
+              <div id="cards-grid" class="card-grid-3"></div>
+            </div>
+          </section>
+
+          <!-- ==================== 5. 失败日志与快照 Snapshots ==================== -->
+          <section id="view-snapshots" class="view">
+            <div class="card toolbar-strip">
+              <div>
+                <div class="card-title">失败原因台账 (failed.txt) 与现场截图联动</div>
+                <div class="card-sub">查看每次失败的具体报错原因，点击关联截图直接放大定位卡点。</div>
+              </div>
+              <div class="actions">
+                <button type="button" id="btn-refresh-snaps" class="btn btn-secondary btn-sm">刷新</button>
+                <button type="button" id="btn-clear-fails" class="btn btn-ghost btn-sm">清空失败日志</button>
+              </div>
+            </div>
+
+            <div class="card table-card">
+              <div id="failures-empty" class="empty-box hidden">当前 results/failed.txt 暂无失败记录。</div>
+              <div class="table-scroll">
+                <table id="failures-table" class="data-table hidden">
+                  <thead>
+                    <tr>
+                      <th>时间</th>
+                      <th>失败原因</th>
+                      <th>关联账号上下文</th>
+                      <th style="text-align:right">截图</th>
+                    </tr>
+                  </thead>
+                  <tbody id="failures-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="snapshots-empty" class="card empty-box hidden">当前暂无失败现场截图，运行出现异常时将自动归档至此。</div>
+            <div id="snapshots-grid" class="snap-grid"></div>
+          </section>
+
+          <!-- ==================== 6. 站点工坊 Scaffold + Inspector + Source ==================== -->
+          <section id="view-scaffold" class="view">
+            <div class="card toolbar-strip">
+              <div class="seg-group" id="scaffold-tab-group">
+                <button type="button" class="seg-btn active" data-sc-tab="source">适配器源码库</button>
+                <button type="button" class="seg-btn" data-sc-tab="build">嗅探与新建脚手架</button>
+              </div>
+              <span class="card-sub">审查 <code>sites/*.py</code> 实测实现，或先嗅探目标站表单再一键生成骨架</span>
+            </div>
+
+            <!-- Tab 1: 适配器目录 + 源码只读查看器 -->
+            <div id="scaffold-panel-source" class="scaffold-panel active">
+              <div class="split-2">
+                <div class="card">
+                  <div class="card-head compact">
+                    <div>
+                      <h2 class="card-title">适配器源码目录</h2>
+                      <p class="card-sub">点击任意适配器审查 <code>sites/*.py</code> 源码</p>
+                    </div>
+                  </div>
+                  <div id="studio-adapter-list" class="adapter-list tall-list"></div>
+                </div>
+                <div class="card">
+                  <div class="card-head compact">
+                    <div>
+                      <h2 id="studio-code-title" class="card-title">源码预览</h2>
+                      <p id="studio-code-sub" class="card-sub">选择左侧适配器查看完整 Python 实现</p>
+                    </div>
+                    <div class="actions">
+                      <button type="button" id="btn-copy-code" class="btn btn-secondary btn-sm">复制源码</button>
+                      <button type="button" id="btn-code-run" class="btn btn-primary btn-sm">去试跑 →</button>
+                    </div>
+                  </div>
+                  <pre id="studio-code-view" class="code-box tall-code"># 点击左侧任意适配器查看源码</pre>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 2: 左【表单嗅探】➔ 右【一键生成脚手架】 -->
+            <div id="scaffold-panel-build" class="scaffold-panel">
+              <div class="split-equal">
+                <!-- 左侧：独立页面表单嗅探器 FormInspector -->
+                <div class="card">
+                  <div class="card-head compact">
+                    <div>
+                      <h2 class="card-title">1. 页面表单与风控嗅探器 (FormInspector)</h2>
+                      <p class="card-sub">输入任意注册页 URL，自动检测输入选择器与 Turnstile / reCAPTCHA / Clerk 等特征。</p>
+                    </div>
+                    <button type="button" id="btn-probe-to-sc" class="btn btn-ghost btn-sm hidden">填入右侧脚手架 →</button>
+                  </div>
+                  <div class="actions" style="flex-wrap:nowrap">
+                    <input id="probe-url" type="url" class="mono" placeholder="https://example.com/signup" />
+                    <button type="button" id="btn-probe-url" class="btn btn-primary btn-sm">开始嗅探</button>
+                  </div>
+                  <pre id="probe-out" class="code-box hidden"></pre>
+                </div>
+
+                <!-- 右侧：新建适配器脚手架 -->
+                <div class="card">
+                  <div class="card-head compact">
+                    <div>
+                      <h2 class="card-title">2. 新建站点适配器脚手架</h2>
+                      <p class="card-sub">在 <code>sites/</code> 下生成继承 <code>BaseSiteAdapter</code> 的可运行骨架。</p>
+                    </div>
+                  </div>
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label for="sc-name">适配器名称（英文 / 数字 / 下划线）</label>
+                      <input id="sc-name" type="text" class="mono" placeholder="例如 mysite" />
+                    </div>
+                    <div class="form-group">
+                      <label for="sc-url">目标注册页 URL（可选）</label>
+                      <input id="sc-url" type="url" class="mono" placeholder="https://example.com/signup" />
+                    </div>
+                  </div>
+                  <div class="check-panel compact">
+                    <label class="check-row"><input id="sc-probe" type="checkbox" checked /> <span>填写 URL 时自动探测表单选择器 (FormInspector)</span></label>
+                    <label class="check-row"><input id="sc-overwrite" type="checkbox" /> <span>允许覆盖同名既有适配器</span></label>
+                  </div>
+                  <div class="actions" style="margin-top:12px">
+                    <button type="button" id="btn-scaffold" class="btn btn-primary btn-sm">一键生成适配器</button>
+                  </div>
+                  <div id="scaffold-msg" class="feedback hidden"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== 7. 视窗标定 Layout (1 / 2 / 4x2 / 6x2) ==================== -->
+          <section id="view-layout" class="view">
+            <div class="card toolbar-strip">
+              <div>
+                <div class="card-title">单窗口 &amp; 多窗口视窗标定台（6 套跨分辨率无溢出预设）</div>
+                <div class="card-sub">支持 1 窗全屏 / 2 窗分屏 / 4 窗双形态 / 6 窗双形态可视化画布、防切割缩放微调、真机交互标定与 6 套实景巡演，写入 <code>config/window_geometry.json</code>。</div>
+              </div>
+              <div class="actions">
+                <button type="button" id="btn-demo-layouts" class="btn btn-secondary btn-sm">启动 6 套真机巡演</button>
+                <button type="button" id="btn-auto-layout" class="btn btn-primary btn-sm">一键重算 6 套布局</button>
+              </div>
+            </div>
+
+            <div class="card layout-stage-card">
+              <div class="layout-stage-head">
+                <div class="actions" id="layout-preset-tabs">
+                  <button type="button" class="btn btn-primary btn-sm" data-preset="single">1窗 · 全屏</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-preset="dual">2窗 · 左右分屏</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-preset="quad_edge">4窗 · 贴边四宫格</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-preset="quad_compact">4窗 · 居中紧凑</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-preset="hex_edge">6窗 · 贴边六宫格</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-preset="hex_wing">6窗 · 八字展翼</button>
+                </div>
+                <span class="badge sky mono" id="layout-screen-label">检测中…</span>
+              </div>
+
+              <div class="layout-workbench">
+                <div>
+                  <div class="layout-canvas-meta">
+                    <span id="layout-desc">按本机真实逻辑工作区比例渲染窗口排布</span>
+                    <span class="mono" id="layout-wa-label">— × —</span>
+                  </div>
+                  <div id="layout-canvas" class="layout-canvas"></div>
+                </div>
+
+                <div class="layout-inspector">
+                  <div class="layout-insp-head">
+                    <span class="card-title" style="font-size:13px">当前槽位几何参数</span>
+                    <span id="layout-slot-count" class="badge neutral">0 窗</span>
+                  </div>
+                  <div id="layout-slot-list" class="layout-slot-list"></div>
+
+                  <div class="divider"></div>
+                  <div class="form-group" style="margin-bottom:10px">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                      <label for="layout-zoom-range">当前预设防切割缩放 (Zoom)</label>
+                      <span id="layout-zoom-val" class="mono badge emerald">100%</span>
+                    </div>
+                    <div class="actions" style="flex-wrap:nowrap;margin-top:4px">
+                      <input id="layout-zoom-range" type="range" min="40" max="150" step="5" value="100" style="flex:1;accent-color:#10b981;cursor:pointer" />
+                      <button type="button" id="btn-save-zoom" class="btn btn-primary btn-sm">保存缩放</button>
+                    </div>
+                  </div>
+
+                  <button type="button" id="btn-set-default-mode" class="btn btn-secondary btn-sm" style="width:100%;margin-bottom:10px" disabled>该档位为唯一形态（默认生效）</button>
+
+                  <div class="divider"></div>
+                  <div class="sub-head">桌面真机交互标定 (--calibrate)</div>
+                  <div class="form-group" style="margin-bottom:8px">
+                    <input id="cal-test-url" type="url" class="mono" placeholder="可选：标定时打开的目标测试页 URL" />
+                  </div>
+                  <button type="button" id="btn-launch-calibrate" class="btn btn-primary btn-sm" style="width:100%">启动真机交互标定 (-c 1)</button>
+                </div>
+              </div>
+            </div>
+            <div id="layout-summary" class="layout-summary-grid"></div>
+          </section>
+
+          <!-- ==================== 8. 运行配置 Config (+ Single IMAP + Self Tests) ==================== -->
+          <section id="view-config" class="view">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">浏览器与默认参数 (config.json)</h2>
+                  <p class="card-sub">在线原子读写本地 <code>config.json</code>，支持一键实测代理出口与单邮箱 IMAP 连通性。</p>
+                </div>
+                <div class="actions">
+                  <button type="button" id="btn-test-proxy" class="btn btn-secondary btn-sm">测代理连通</button>
+                  <button type="button" id="btn-save-config" class="btn btn-primary btn-sm">保存配置</button>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="cfg-proxy">HTTP / SOCKS5 代理地址（留空直连）</label>
+                  <input id="cfg-proxy" type="text" class="mono" placeholder="例如 http://127.0.0.1:7897" />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-cdp">外部指纹浏览器 CDP 地址（可选）</label>
+                  <input id="cfg-cdp" type="text" class="mono" placeholder="例如 http://127.0.0.1:9222" />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-slowmo">拟人步进延迟 slow_mo (ms)</label>
+                  <input id="cfg-slowmo" type="number" min="0" max="2000" value="50" />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-timeout">默认操作超时 timeout (ms)</label>
+                  <input id="cfg-timeout" type="number" min="5000" max="120000" value="30000" />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-country">默认生成人设地区 (US / UK / DE)</label>
+                  <input id="cfg-country" type="text" class="mono" placeholder="US" maxlength="2" />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-pwlen">默认密码长度 (10–32)</label>
+                  <input id="cfg-pwlen" type="number" min="10" max="32" value="14" />
+                </div>
+              </div>
+
+              <div class="check-panel">
+                <label class="check-row"><input id="cfg-headless" type="checkbox" /> <span>启用无头模式运行 (browser.headless)</span></label>
+                <label class="check-row"><input id="cfg-stealth" type="checkbox" /> <span>注入反指纹拟真脚本 (enable_stealth)</span></label>
+                <label class="check-row"><input id="cfg-chrome" type="checkbox" /> <span>优先启动本机真实 Chrome (use_chrome_channel)</span></label>
+                <label class="check-row"><input id="cfg-disposable" type="checkbox" /> <span>默认启用临时邮箱自动接码 (use_disposable_mail)</span></label>
+              </div>
+              <pre id="proxy-test-out" class="code-box hidden"></pre>
+            </div>
+
+            <!-- 单账号 IMAP 接码配置 -->
+            <div class="card">
+              <div class="card-head compact">
+                <div>
+                  <h2 class="card-title">单账号自有邮箱 IMAP 接码（解决临时邮箱被目标站封禁）</h2>
+                  <p class="card-sub">可配置 1 个自己的 Gmail / Outlook / QQ / 163 / 企业邮 IMAP 授权码，使用 <code>BODY.PEEK[]</code> 无损收码。</p>
+                </div>
+                <button type="button" id="btn-test-imap" class="btn btn-secondary btn-sm">测试 IMAP 登录</button>
+              </div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="cfg-imap-server">IMAP 服务器</label>
+                  <input id="cfg-imap-server" type="text" class="mono" placeholder="如 imap.qq.com / imap.gmail.com" />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-imap-port">IMAP 端口 (SSL 默认 993)</label>
+                  <input id="cfg-imap-port" type="number" min="1" max="65535" value="993" />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-imap-user">邮箱账号</label>
+                  <input id="cfg-imap-user" type="text" class="mono" placeholder="you@example.com" />
+                </div>
+                <div class="form-group">
+                  <label for="cfg-imap-pass">IMAP 授权密码（留 *** 保持不变）</label>
+                  <input id="cfg-imap-pass" type="password" class="mono" placeholder="填写邮箱客户端授权码" />
+                </div>
+              </div>
+              <pre id="imap-test-out" class="code-box hidden"></pre>
+            </div>
+          </section>
+
+          <!-- ==================== 9. AI 直跑工作台 Agent ==================== -->
+          <section id="view-agent" class="view">
+            <!-- 顶部极速直跑启动卡 -->
+            <div class="card">
+              <div class="card-head compact">
+                <div>
+                  <h2 class="card-title">自主注册 AI 直跑工作台（单线程安全 · 支持长链路自主闭环）</h2>
+                  <p class="card-sub">输入目标注册页 URL 与一句话指令，AI 自动探测表单、生成并校验 <code>sites/*.py</code> 适配器、单线程试跑 1 号并排障。</p>
+                </div>
+                <button type="button" id="agent-llm-pill" class="badge neutral" data-jump="llm" style="cursor:pointer" title="点击前往 LLM 配置">LLM: 检测中…</button>
+              </div>
+              <div class="agent-launch-row">
+                <input id="agent-target-url" type="url" class="mono" placeholder="目标注册页 URL（可选，例如 https://example.com/signup）" />
+                <input id="agent-instruction" type="text" placeholder="一句话指令（如：探测页面并生成适配器，然后试跑 1 个号）" />
+                <button type="button" id="btn-agent-quick-run" class="btn btn-primary">一键 AI 直跑</button>
+              </div>
+              <div class="agent-chips">
+                <span class="muted-small">快捷指令：</span>
+                <button type="button" class="chip-btn" data-agent-chip="探测该目标注册页的表单与风控特征，生成符合 BaseSiteAdapter 规范的适配器代码并单线程试跑 1 个号验证结果">探测并生成适配器+试跑1号</button>
+                <button type="button" class="chip-btn" data-agent-chip="查看最近失败日志，定位报错对应的适配器代码缺陷并修复后试跑 1 个号验证">查看最近失败并修复代码</button>
+              </div>
+            </div>
+
+            <!-- 下方左右分栏工作台 -->
+            <div class="agent-workbench">
+              <!-- 左侧：会话列表 + 实时计划清单 + Token 统计 -->
+              <div class="card agent-side">
+                <div class="card-head compact">
+                  <div>
+                    <h3 class="card-title">会话记录</h3>
+                    <p class="card-sub">自动持久化至 <code>results/agent_sessions/</code></p>
+                  </div>
+                  <button type="button" id="btn-agent-new-session" class="btn btn-secondary btn-sm">+ 新会话</button>
+                </div>
+                <div class="search-wrap agent-session-search-wrap">
+                  <input id="agent-session-search" type="text" placeholder="搜索会话标题或目标 URL…" autocomplete="off" />
+                </div>
+                <div id="agent-session-list" class="agent-session-list">
+                  <div class="muted-small" style="padding:12px;text-align:center">暂无历史会话</div>
+                </div>
+
+                <div class="divider"></div>
+                <div class="sub-head" style="display:flex;align-items:center;justify-content:space-between">
+                  <span>实时执行计划</span>
+                  <span id="agent-plan-progress" class="mono muted-small">0/0</span>
+                </div>
+                <div id="agent-plan-list" class="agent-plan-list">
+                  <div class="muted-small">等待 AI 规划执行步骤…</div>
+                </div>
+
+                <div class="divider"></div>
+                <div class="sub-head">当前会话 Token 消耗</div>
+                <div class="token-grid">
+                  <div class="token-cell">
+                    <span class="token-k">Prompt</span>
+                    <span id="agent-tok-prompt" class="token-v mono tabular-nums">0</span>
+                  </div>
+                  <div class="token-cell">
+                    <span class="token-k">Completion</span>
+                    <span id="agent-tok-completion" class="token-v mono tabular-nums">0</span>
+                  </div>
+                  <div class="token-cell">
+                    <span class="token-k">Total</span>
+                    <span id="agent-tok-total" class="token-v mono tabular-nums emerald-text">0</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 右侧：流式对话 + 可折叠工具卡片 + 底部追问/停止 -->
+              <div class="card agent-chat-card">
+                <div class="console-head">
+                  <div class="console-status-wrap">
+                    <span id="agent-status-dot" class="dot neutral"></span>
+                    <span id="agent-chat-title" class="agent-chat-title" title="双击重命名当前会话">未选择会话</span>
+                    <span id="agent-status-badge" class="badge neutral">idle</span>
+                  </div>
+                  <div class="actions" style="flex-wrap:nowrap;min-width:0">
+                    <span id="agent-chat-url" class="muted-small mono" style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+                    <button type="button" id="btn-agent-export" class="btn btn-secondary btn-sm" disabled title="导出当前会话为 Markdown 报告">导出 .md</button>
+                  </div>
+                </div>
+
+                <div id="agent-chat-feed" class="agent-chat-feed">
+                  <div class="empty-box">在上方填写目标 URL 并点击「一键 AI 直跑」，或在下方直接向注册工程师 AI 提问。</div>
+                </div>
+
+                <div class="agent-composer">
+                  <input id="agent-followup-input" type="text" placeholder="输入追问或下一步指令（Enter 发送，如：修改选择器后再试跑 1 次）…" />
+                  <button type="button" id="btn-agent-send" class="btn btn-primary btn-sm">发送</button>
+                  <button type="button" id="btn-agent-stop" class="btn btn-danger btn-sm" disabled>停止</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== 10. LLM 配置 ==================== -->
+          <section id="view-llm" class="view">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">OpenAI 兼容 LLM 接口配置</h2>
+                  <p class="card-sub">单配置文件原子保存至 <code>results/llm_config.json</code>（零外部依赖，纯 stdlib 直连 OpenAI / DeepSeek / OpenRouter / 本地 Ollama 等兼容接口）。</p>
+                </div>
+                <div class="actions">
+                  <button type="button" id="btn-llm-models" class="btn btn-secondary btn-sm">获取模型</button>
+                  <button type="button" id="btn-llm-test" class="btn btn-secondary btn-sm">一键测试连通</button>
+                  <button type="button" id="btn-llm-save" class="btn btn-primary btn-sm">保存配置</button>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="llm-base-url">OpenAI 兼容 Base URL</label>
+                  <input id="llm-base-url" type="url" class="mono" placeholder="https://api.openai.com/v1" />
+                </div>
+                <div class="form-group">
+                  <label for="llm-model">模型名称 (Model)</label>
+                  <input id="llm-model" type="text" class="mono" placeholder="gpt-4o-mini" />
+                </div>
+                <div class="form-group">
+                  <label for="llm-api-key" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                    <span>API Key（留空保存将保留既有密钥）</span>
+                    <span id="llm-key-hint" class="badge neutral mono">未配置</span>
+                  </label>
+                  <input id="llm-api-key" type="password" class="mono" placeholder="留空保持当前已保存的 Key 不变" autocomplete="off" />
+                </div>
+                <div class="form-group">
+                  <label for="llm-proxy-url">专属代理 Proxy URL（可选，仅支持 http:// 或 https://）</label>
+                  <input id="llm-proxy-url" type="text" class="mono" placeholder="例如 http://127.0.0.1:7897" />
+                </div>
+                <div class="form-group">
+                  <label for="llm-max-tokens">最大输出 Token (max_tokens)</label>
+                  <input id="llm-max-tokens" type="number" min="64" max="65536" value="4096" />
+                </div>
+                <div class="form-group">
+                  <label>Token 上限字段名 (适配推理模型)</label>
+                  <div class="seg-group full" id="llm-mtf-group">
+                    <button type="button" class="seg-btn active" data-mtf="max_tokens">max_tokens</button>
+                    <button type="button" class="seg-btn" data-mtf="max_completion_tokens">max_completion_tokens</button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="llm-temperature">采样温度 Temperature (0.0 – 2.0)</label>
+                  <input id="llm-temperature" type="number" min="0" max="2" step="0.1" value="0.2" />
+                </div>
+                <div class="form-group" style="justify-content:flex-end">
+                  <label>快捷跳转</label>
+                  <div class="actions">
+                    <button type="button" class="btn btn-secondary btn-sm" data-jump="agent">前往 AI 直跑工作台 →</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="llm-models-box" class="llm-models-box hidden">
+                <div class="llm-models-head">
+                  <span id="llm-models-meta" class="muted-small mono">已发现 0 个模型</span>
+                  <input id="llm-models-filter" type="text" class="mono llm-models-filter" placeholder="输入关键词筛选模型…" />
+                </div>
+                <div id="llm-models-chips" class="llm-models-chips"></div>
+              </div>
+
+              <div id="llm-test-banner" class="banner muted hidden" style="margin-top:14px"></div>
+              <pre id="llm-test-out" class="code-box hidden"></pre>
+            </div>
+          </section>
+        </div>
+
+        <footer class="footer">
+          <span>RegisterHub Open-Source Community · Apache License 2.0 · Localhost Only (127.0.0.1)</span>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- 截图放大模态框 -->
+  <div id="lightbox" class="lightbox hidden">
+    <div class="lightbox-card">
+      <div class="lightbox-head">
+        <span id="lightbox-title" class="mono"></span>
+        <button type="button" id="lightbox-close" class="btn btn-ghost btn-sm">关闭 (ESC)</button>
+      </div>
+      <img id="lightbox-img" alt="Failure Snapshot" />
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js?v=morph3"></script>
+</body>
+</html>

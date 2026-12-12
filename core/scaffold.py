@@ -12,11 +12,13 @@ SCAFFOLD_CODE_TEMPLATE = '''"""
 Automated registration adapter for {site_name}.
 """
 import time
+from pathlib import Path
 from typing import Dict, Any, Optional
 from core.adapter import BaseSiteAdapter
 from core.identity import generate_identity
 from core.pilot import human_type, smart_click, smart_agree_tos
-from core.mail_client import MailClient, build_mail_client
+from core.mail_client import build_mail_client
+from core.imap_mail import BuiltinPoolMailClient, SingleImapMailClient
 
 
 class {class_name}(BaseSiteAdapter):
@@ -27,21 +29,46 @@ class {class_name}(BaseSiteAdapter):
 
     def __init__(self, page, context, config=None):
         super().__init__(page, context, config)
-        self.mail_client: Optional[MailClient] = None
+        self.mail_client: Optional[Any] = None
 
     def target_url(self) -> str:
-        return "{target_url}"
+        return {target_url_repr}
 
     def prepare_identity(self) -> Dict[str, Any]:
         """
-        Generate synthetic credentials; the mailbox is NOT rented here.
+        Generate synthetic credentials (auto-wires builtin mail pool, IMAP, tempmail or remail).
 
-        A rented mailbox may cost an order, so `_ensure_mailbox` buys it only
-        once the email field is actually on screen.
+        Disposable/remail mailboxes are NOT rented here: an order may cost money, so
+        `_ensure_mailbox` buys it only once the email field is actually on screen.
         """
-        ident = generate_identity(locale="US")
-        self.mail_client = None
-        if self.config.get("use_disposable_mail", True):
+        defaults = self.config.get("defaults") or {{}}
+        mail_cfg = self.config.get("mail") or {{}}
+        mail_provider = str(mail_cfg.get("provider") or "").strip().lower()
+        use_disposable = defaults.get("use_disposable_mail", self.config.get("use_disposable_mail", True))
+        locale = defaults.get("country", "US")
+        pwd_len = int(defaults.get("password_length", 14) or 14)
+        if mail_provider == "builtin":
+            db_path = Path(self.config.get("output_dir", "./results")) / "builtin_mail.db"
+            self.mail_client = BuiltinPoolMailClient(db_path=db_path, owner="{site_name}")
+            ident = generate_identity(locale=locale, mail_client=self.mail_client, password_length=pwd_len)
+        elif mail_provider == "imap" or (not mail_provider and not use_disposable):
+            ident = generate_identity(locale=locale, password_length=pwd_len)
+            imap_server = str(mail_cfg.get("imap_server") or "").strip()
+            imap_user = str(mail_cfg.get("imap_user") or "").strip()
+            imap_password = str(mail_cfg.get("imap_password") or "")
+            if imap_server and imap_user and imap_password:
+                self.mail_client = SingleImapMailClient(
+                    server=imap_server,
+                    port=int(mail_cfg.get("imap_port") or 993),
+                    user=imap_user,
+                    password=imap_password,
+                )
+                ident["email"] = imap_user
+            elif self.config.get("email"):
+                ident["email"] = str(self.config["email"]).strip()
+        else:
+            self.mail_client = None
+            ident = generate_identity(locale=locale, password_length=pwd_len)
             ident["email"] = ""  # rented later, at the email step
 
         self.account_data = ident
@@ -104,11 +131,11 @@ class {class_name}(BaseSiteAdapter):
             if not smart_click(self.page, submit_btn):
                 return False
 
-            self.page.wait_for_timeout(4000)
+            time.sleep(4.0)
             current_url = self.page.url
 
             # 1. Assert explicit success criteria: dashboard / welcome / onboarding / home
-            success_keywords = ["dashboard", "welcome", "confirm", "home", "account", "verify", "onboarding"]
+            success_keywords = ["dashboard", "welcome", "confirm", "home", "account", "onboarding"]
             if any(kw in current_url.lower() for kw in success_keywords):
                 print(f"[+] [{site_name}] Registration success confirmed! URL: {{current_url}}")
                 return True
@@ -139,14 +166,23 @@ def to_camel_case(snake_str: str) -> str:
     return "".join(x.title() for x in components if x) + "Adapter"
 
 
-def scaffold_site(site_name: str, target_url: Optional[str] = None, detected_fields: Optional[Dict[str, Optional[str]]] = None) -> Path:
-    """Generate a clean, high-grade site adapter file under sites/ directory."""
-    clean_name = re.sub(r"[^a-zA-Z0-9_]", "_", site_name.strip().lower()).strip("_")
-    if not clean_name:
-        clean_name = "custom_site"
+def scaffold_site(
+    site_name: str,
+    target_url: Optional[str] = None,
+    detected_fields: Optional[Dict[str, Optional[str]]] = None,
+    *,
+    overwrite: bool = False,
+    sites_dir: Optional[Path] = None,
+) -> Path:
+    """Generate a clean, high-grade site adapter file under sites/ directory (atomic write with overwrite guard)."""
+    raw = (site_name or "").strip().lower().replace("-", "_")
+    if not raw or not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", raw):
+        raise ValueError(f"Invalid site name: {site_name!r} (only letters, digits, underscores, hyphens allowed)")
+    clean_name = raw
 
     class_name = to_camel_case(clean_name)
-    target_url = target_url or f"https://{clean_name}.com/signup"
+    target_url = str(target_url or f"https://{clean_name}.com/signup").strip()
+    safe_doc_url = target_url.replace('"""', "'''").replace("\r", " ").replace("\n", " ")
     detected = detected_fields or {}
 
     email_sel = repr(detected.get("email") or 'input[type="email"], input[name="email"]')
@@ -157,15 +193,26 @@ def scaffold_site(site_name: str, target_url: Optional[str] = None, detected_fie
     code = SCAFFOLD_CODE_TEMPLATE.format(
         site_name=clean_name,
         class_name=class_name,
-        target_url=target_url,
+        target_url=safe_doc_url,
+        target_url_repr=repr(target_url),
         email_selector=email_sel,
         password_selector=pwd_sel,
         username_selector=user_sel,
         submit_selector=submit_sel
     )
 
-    root_dir = Path(__file__).resolve().parent.parent
-    out_file = root_dir / "sites" / f"{clean_name}.py"
+    base_sites = Path(sites_dir) if sites_dir is not None else (Path(__file__).resolve().parent.parent / "sites")
+    out_file = base_sites / f"{clean_name}.py"
+    if out_file.exists():
+        if not overwrite:
+            raise FileExistsError(
+                f"Adapter already exists: {out_file} (pass --force or overwrite=True to overwrite)"
+            )
+        bak_file = out_file.with_suffix(".py.bak")
+        bak_file.write_text(out_file.read_text(encoding="utf-8", errors="replace"), encoding="utf-8")
+
     out_file.parent.mkdir(parents=True, exist_ok=True)
-    out_file.write_text(code, encoding="utf-8")
+    tmp_file = out_file.with_suffix(".py.tmp")
+    tmp_file.write_text(code, encoding="utf-8")
+    tmp_file.replace(out_file)
     return out_file

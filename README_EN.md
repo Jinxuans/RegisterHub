@@ -1,8 +1,8 @@
 <h1 align="center">RegisterHub</h1>
 
 <p align="center">
-  <b>Industrial-Grade Universal Account Registration & Lifecycle Testing Engine</b><br>
-  <i>A deterministic, stealth automation framework for universal account registration and agentic workflows.</i>
+  <b>Zero-Dependency Studio Workbench · Autonomous Streaming AI Agent · Universal Account Automation Framework</b><br>
+  <i>Built with pure Python stdlib HTTP/SSE, Playwright/Patchright runtime parity, encrypted built-in Mail & Proxy pools, and an autonomous 16-tool AI Agent.</i>
 </p>
 
 <p align="center">
@@ -10,241 +10,293 @@
   <a href="DISCLAIMER.md"><img src="https://img.shields.io/badge/Disclaimer-Legal%20Terms-red.svg?style=flat-square" alt="Disclaimer"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-3776ab.svg?style=flat-square&logo=python&logoColor=white" alt="Python Version"></a>
   <a href="https://playwright.dev/"><img src="https://img.shields.io/badge/Playwright-Engine-2EAD33.svg?style=flat-square&logo=playwright&logoColor=white" alt="Playwright"></a>
-  <a href="https://opencv.org/"><img src="https://img.shields.io/badge/OpenCV-CV%20Engine-5C3EE8.svg?style=flat-square&logo=opencv&logoColor=white" alt="OpenCV"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/Tests-Passing-brightgreen.svg?style=flat-square" alt="Tests"></a>
-  <a href="https://bitwarden.com/"><img src="https://img.shields.io/badge/Export-Bitwarden%2FCSV-175DDC.svg?style=flat-square&logo=bitwarden&logoColor=white" alt="Bitwarden Export"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/Tests-108%20Passing-brightgreen.svg?style=flat-square" alt="Tests"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Release-v1.5.0-0969da.svg?style=flat-square" alt="Release"></a>
+  <a href="https://waw666waw666.github.io/registerhub-demo/"><img src="https://img.shields.io/badge/Live%20Demo-Interactive%20Workbench-10b981.svg?style=flat-square" alt="Live Demo"></a>
+  <a href="#community--support"><img src="https://img.shields.io/badge/QQ%20Group-1130324020-12B7F5.svg?style=flat-square&logo=tencentqq&logoColor=white" alt="QQ Group"></a>
+  <a href="https://discord.gg/USnVJ9YQX"><img src="https://img.shields.io/badge/Discord-Join%20Community-5865F2.svg?style=flat-square&logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
 <p align="center">
-  <a href="./README.md">简体中文</a> | <a href="./README_EN.md">English</a>
+  <a href="./README.md">简体中文</a> |
+  <a href="./README_EN.md">English</a> |
+  <a href="./CHANGELOG.md">Changelog</a> |
+  <a href="https://waw666waw666.github.io/registerhub-demo/">Live Interactive Demo</a> |
+  <a href="#community-vs-pro-edition-open-core">Community vs Pro</a> |
+  <a href="#community--support">Community</a>
+</p>
+
+<p align="center">
+  <a href="https://waw666waw666.github.io/registerhub-demo/">
+    <img src="docs/screenshots/01-dashboard.png" alt="RegisterHub Studio Dashboard Overview" width="100%">
+  </a>
 </p>
 
 ---
 
-## Overview
+## Sponsors
 
-RegisterHub is an engineering-first automation framework designed to eliminate the fragility of traditional browser automation. Built on top of Playwright, OpenCV-based computer vision solvers, and Chrome DevTools Protocol (CDP), RegisterHub provides deterministic execution across modern single-page applications (SPAs), reactive state managers, and controlled DOM interfaces.
+<p align="center">
+  <a href="https://proxylane.dev/go/registerhub-en" target="_blank" rel="noopener noreferrer">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/sponsor-proxylane-en-dark.png">
+      <img alt="ProxyLane: one home IP per account, 20% off with REGHUB20" src="docs/assets/sponsor-proxylane-en-light.png" width="100%">
+    </picture>
+  </a>
+</p>
 
-### Engineering Core Pillars
+<p align="center"><a href="https://proxylane.dev/go/registerhub-en" target="_blank" rel="noopener noreferrer">ProxyLane</a> is a built-in preset in Built-in Proxy Pool ➔ residential gateway. Use code <code>REGHUB20</code> for 20% off your first order.</p>
 
-- **Runtime Environment Parity**: Eliminates synthetic automation signatures via native Chrome runtime integration, strict prototype preservation (`[native code]`), and clean JavaScript execution context.
-- **Algorithmic Vision Solver**: Built-in computer vision pipeline featuring dual-pass Canny edge detection and human-kinetic Bezier curve trajectory generation, executing offline with zero cloud API dependencies.
-- **CDP Bridge Architecture**: Native integration with enterprise fingerprint browsers (AdsPower, BitBrowser) and local Chrome instances, allowing seamless reuse of clean residential IPs and persistent user sessions.
-- **Agentic Automation Protocol**: Natively integrated with `AGENTS.md`, enabling autonomous AI agents (Cursor, Claude Code, Windsurf, Gemini CLI) to probe DOM targets, generate adapters, and execute end-to-end verification.
+---
+
+## Why RegisterHub?
+
+Most automation scripts stop at fragile headless snippets tied to a single website or demand heavy Docker/cloud stacks. **RegisterHub Community Edition** ships a complete, deterministic engineering workbench powered by **zero external server dependencies (no Docker, no Node.js, pure Python stdlib)**:
+
+- **Zero-Dependency Desktop-Grade Studio Workbench (Full Auto ZH/EN i18n)**: Run `python main.py --web --open` (or double-click `run_web.bat` / `./run_web.sh`) to auto-launch the full Studio UI (`http://127.0.0.1:18886`) once `/health` returns 200, featuring **automatic browser-language detection + 1-click topbar `中/EN` hot-switching**, 1-click Light/Dark mode, multi-palette themes, 6-color frosted glass window calibration, live SSE logs, and blackbox failure snapshots.
+- **Standalone Single-Viewport Token Usage Dashboard (`/usage`) & Permanent Hourly Ledger**:
+  - Top-level sidebar entry locked to zero outer scroll on desktop, supporting `24h / 7d / 30d / All`, `Daily / Hourly`, `Tokens / Est. Cost / Calls`, and cross-filtering by provider/model;
+  - Stacked bar trends (cache read / uncached input / cache write / output), cache savings breakdown, **12-week GitHub-style activity heatmap**, model/provider/session leaderboards, 1-click jump to filtered call logs, and CSV / JSON export;
+  - Backed by an atomic cross-process permanent hourly ledger (`results/llm_usage_hourly.json`) with incremental JSONL cursor backfill, plus a live 7-day LLM Token KPI card on the Dashboard.
+- **Autonomous 3-Protocol Streaming AI Agent**:
+  - Real SSE streaming across **OpenAI Chat / Anthropic Messages / OpenAI Responses** with append-only **Prompt Cache prefix stability**, **vendor-adaptive thinking effort controls & 1-click capability probing** (GPT-5 / Claude / Gemini / DeepSeek / Qwen / GLM), live `Cache Hit % / TTFT / tok/s` telemetry, and automatic 85% context compaction;
+  - Equipped with **16 engineering tools** (`probe_url`, `analyze_har`, AST-validated `write_adapter` / `patch_adapter`, `run_adapter_once`, `read_failures`, built-in mail/proxy pool control, `verify_accounts`), **5 editable Markdown skills** (`skills/*.md`), step-level code checkpoints with 1-click rollback, **redacted Handoff share & import**, per-channel credential export, persistent guard approvals, `/goal` autonomous loops, and non-blocking streaming `/btw` side questions;
+  - Strictly enforces **`AGENTS.md` Protocol-First Escalation (Pure Protocol ➔ Headless ➔ Hybrid Captcha Bridge)** and concise structured reporting.
+- **Built-in Encrypted Mail Pool & Proxy Pool (Zero Docker)**:
+  - **Built-in Mail Pool**: Local SQLite WAL + Windows DPAPI encryption supporting bulk mixed import of **Outlook OAuth2 (Graph API / IMAP-XOAUTH2)**, **iCloud verification links**, and standard IMAP, paired with an **industrial-grade self-contained OTP extractor** (confidence scoring + street/zip/footer noise rejection) and live inbox inspection;
+  - **Built-in Proxy Pool**: Supports bulk static HTTP/HTTPS/SOCKS5 proxies, residential Sticky Session gateways (ProxyLane / Smartproxy / IPRoyal / Oxylabs), and short-lived API extract feeds with full-pool probing, target-site 403/CF verification, and **S/A/B/C/D IP purity scoring**.
+- **Runtime Environment Parity + Offline CV + CDP Bridge**: Native Chrome (`channel="chrome"`) with optional zero-`Runtime.enable` **`patchright`** auto-acceleration; offline dual-pass Canny OpenCV slider solver with cubic Bezier human kinetics; seamless CDP attach to AdsPower, BitBrowser, or local Chrome.
+- **Native AI IDE Contracts**: Ships with [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), and [SETUP_FOR_AI.md](SETUP_FOR_AI.md) so Cursor, Claude Code, Windsurf, and Gemini CLI can auto-bootstrap environments and assemble verified adapters in one prompt.
+
+---
+
+## Visual Tour
+
+> All screenshots below are captured from our pure-mock interactive demo—zero real credentials exposed. [**Try the Live Interactive Demo (Zero Install)**](https://waw666waw666.github.io/registerhub-demo/)
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/01-dashboard.png" alt="Dashboard Overview" />
+      <p align="center"><b>Dashboard Overview (Dark)</b>: KPIs (with 7d LLM Token card), 14-day throughput chart & Key breakdown</p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/07-token-usage.png" alt="Token Usage Analytics" />
+      <p align="center"><b>Standalone Token Usage Dashboard (`/usage`)</b>: Stacked trends, cache savings, 12-week heatmap & rankings</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/02-agent-chat.png" alt="Autonomous AI Agent" />
+      <p align="center"><b>Autonomous AI Agent</b>: Probe ➔ Write Adapter ➔ Trial Run with adaptive thinking effort & live telemetry</p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/03-fleet.png" alt="Site Fleet Tasks" />
+      <p align="center"><b>Site Fleet Tasks (Light)</b>: Per-site attribution, Key (N) shortcut, file explorer reveal & single-thread runs</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/04-builtin-mail.png" alt="Built-in Mail Pool & Inbox OTP" />
+      <p align="center"><b>Built-in Mail Pool + Live Inbox OTP</b>: Outlook / iCloud / IMAP management & 1-click OTP copy</p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/05-builtin-proxies.png" alt="Built-in Proxy Pool & IP Scoring" />
+      <p align="center"><b>Built-in Proxy Pool + IP Scoring</b>: Static / Residential Gateways / API feeds & S/A purity grading</p>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 30-Second Quickstart
+
+### Option A: One-Sentence Auto-Bootstrap via Your AI IDE (Recommended)
+
+Clone the repository, open `RegisterHub` in **Cursor / Claude Code / Windsurf / Gemini CLI**, and send:
+
+```text
+@SETUP_FOR_AI.md Follow this protocol to probe my host environment, install dependencies, configure config.json, and verify tests + demo.
+```
+
+### Option B: Launch the Zero-Dependency Web Workbench
+
+```bash
+# 1. Clone and install Python dependencies
+git clone https://github.com/waw666waw666/RegisterHub.git
+cd RegisterHub
+pip install -r requirements.txt
+
+# 2. Install Playwright browser binaries (optional: `pip install patchright` for zero-Runtime.enable stealth)
+playwright install chromium
+
+# 3. Start Web Workbench (auto-opens browser once /health is ready; or double-click run_web.bat on Windows)
+python main.py --web --open
+# Or open http://127.0.0.1:18886 manually
+```
+
+### Option C: 3-Second Offline Verification (No Network Needed)
+
+```bash
+python main.py doctor       # Executable diagnostics (Python / OpenCV / Chrome / FS)
+python main.py --run demo   # 3s offline target verification -> results/accounts.txt
+```
 
 ---
 
 ## Architecture
 
+```mermaid
+flowchart LR
+    UI["Studio SPA Workbench<br/>(:18886 Light & Dark)"] --> CTRL["Zero-Dep Control Plane<br/>server.py + studio_bridge.py"]
+    CLI["CLI & External AI IDEs<br/>main.py + AGENTS.md + CLAUDE.md"] --> CTRL
+
+    CTRL --> AGENT["Autonomous AI Agent<br/>16 Tools · 5 Skills · Checkpoints · /goal"]
+    CTRL --> RUNNER["Deterministic Single-Thread Runner<br/>StandardRunner + Anti-Clip Zoom"]
+    CTRL --> POOLS["Encrypted Local Pools (Zero Docker)<br/>SQLite WAL + DPAPI"]
+
+    AGENT --> RUNNER
+    POOLS --> MAIL["Built-in Mail Pool<br/>Outlook / iCloud / IMAP + OTP Engine"]
+    POOLS --> PROXY["Built-in Proxy Pool<br/>Static / Residential / API + IP Scorer"]
+
+    RUNNER --> ENGINE["Stealth Execution Layer<br/>Chrome / Patchright · CDP · OpenCV"]
+    ENGINE --> LEDGER["Atomic Ledger & Exports<br/>accounts.txt + accounts_meta.json<br/>Bitwarden / CSV / JSON"]
+```
+
+<details>
+<summary><b>Expand repository layout</b></summary>
+
 ```text
 RegisterHub/
 ├── core/
-│   ├── adapter.py         # Abstract base adapter (BaseSiteAdapter) & lifecycle hooks
-│   ├── pilot.py           # Human-like keystroke dynamics & resilient interaction helpers
-│   ├── stealth.py         # Native Chrome consistency & CDP bridge engine
-│   ├── inspector.py       # Heuristic DOM form inspector (FormInspector)
-│   ├── solver.py          # OpenCV puzzle gap detector & Bezier trajectory planner
-│   ├── identity.py        # High-entropy synthetic persona & credential generator
-│   ├── mail_client.py     # Adaptive polling mailbox synchronization client
-│   ├── runner.py          # Deterministic task execution, snapshot logger & ledger writer
-│   ├── scaffold.py        # Automated adapter scaffolding & code generation engine
+│   ├── adapter.py         # BaseSiteAdapter contract & lifecycle hooks
+│   ├── ai_agent.py        # Pure-stdlib autonomous single-thread AI Agent (16 tools)
+│   ├── llm_client.py      # 3-protocol SSE streaming client + Cache/TTFT/tok_s telemetry
+│   ├── llm_context.py     # Multi-vendor context window & adaptive thinking capability engine
+│   ├── llm_profiles.py    # Multi-provider & multi-key profile manager
+│   ├── llm_usage.py       # Permanent hourly Token ledger (JsonHourlyUsageStore), cursor backfill & cost estimator
+│   ├── session_handoff.py # Redacted session Handoff export & import parser
+│   ├── mail_builtin.py    # Zero-Docker built-in mail pool (SQLite WAL + DPAPI + OTP extractor)
+│   ├── proxy_builtin.py   # Zero-dep built-in proxy pool (Static / Residential / API feeds)
+│   ├── ip_scorer.py       # Exit IP residential attribution & risk purity scorer
+│   ├── runner.py          # Single-thread runner, proxy resolver, snapshots & per-site attribution
+│   ├── pilot.py           # Human-kinetic typing & resilient interaction guards
+│   ├── stealth.py         # Native Chrome / Patchright parity & CDP bridge
+│   ├── inspector.py       # Heuristic DOM form inspector
+│   ├── solver.py          # Offline OpenCV Canny puzzle solver & Bezier trajectory planner
+│   ├── identity.py        # High-entropy realistic multi-locale identity generator
+│   ├── mail_client.py     # Multi-provider free disposable mailbox client
+│   ├── imap_mail.py       # Stdlib single IMAP & BuiltinPoolMailClient
+│   ├── calibrator.py      # Cross-resolution symmetric window presets & anti-clipping zoom
+│   ├── locks.py           # Cross-process exclusive file locks & atomic writes
+│   ├── secrets.py         # Windows DPAPI secret storage & log redaction
+│   ├── net_guard.py       # SSRF public-URL validator
+│   ├── doctor.py          # Executable environment diagnostics
+│   ├── scaffold.py        # Target DOM pre-inspection & adapter scaffold generator
 │   └── exporter.py        # Bitwarden, 1Password, CSV & JSON credential exporter
-├── sites/                 # Production & reference adapters
-│   ├── _template.py       # Standard adapter implementation template
-│   ├── demo_site.py       # Self-contained offline Base64 reference target
-│   ├── quanticdata.py     # Slider puzzle & Bezier drag verification adapter
-│   ├── deepgram.py        # Deepgram $200 USD allowance & key harvesting adapter
-│   ├── amd.py             # AMD AI Developer Program onboarding adapter
-│   ├── coarena.py         # Post-Google OAuth pure protocol registration & API key minting
-│   ├── milionseek.py      # 100milionseek 100M tokens/day key harvester & Turnstile solver
-│   ├── automation_exercise.py # Multi-step wizard workflow adapter
-│   └── aws_quick.py       # AWS Quick free-tier Builder ID onboarding across 3 hosts
-├── tests/                 # Unit & regression test suite
-├── config.json            # Global runtime configuration (browser.engine: chrome / camoufox)
-├── pytest.ini             # Test runner isolation rules
-├── main.py                # Unified CLI entry point
-├── run.bat                # Windows interactive execution bootstrap (CRLF)
-└── requirements.txt       # Core dependency manifest
+├── skills/                # 5 editable AI Agent engineering skills (*.md)
+├── sites/                 # Clean reference adapters (_template / demo_site / automation_exercise)
+├── web/                   # Stdlib HTTP/SSE backend (server.py / studio_bridge.py) & SPA bundle (dist/)
+├── docs/                  # Window calibration guide & UI screenshots
+├── tests/                 # 72 automated unit & regression tests
+├── CHANGELOG.md           # Release history & version changelog
+├── AGENTS.md              # Agentic engineering contract & reporting format
+├── CLAUDE.md              # Claude Code auto-load instructions
+├── SETUP_FOR_AI.md        # One-sentence AI bootstrap protocol
+├── main.py                # Unified CLI & Web entry point
+└── run_web.bat / run.bat  # Windows 1-click launchers (CRLF)
 ```
+
+</details>
 
 ---
 
-## Showcase Adapters
+## AI Co-Development Workflows
 
-RegisterHub includes reference implementations covering diverse architectural paradigms:
+- **Built-in Web AI Agent**: Configure any OpenAI / Anthropic compatible provider under **AI Engine**, paste a signup URL into **AI Chat** (optionally enable **`/goal`**), and watch the agent plan ➔ probe ➔ prefer pure HTTP protocol ➔ AST-validate & write `sites/<name>.py` ➔ run single-thread verification ➔ audit failures & credentials end-to-end.
+- **External AI IDEs (Cursor / Claude Code / Windsurf / Gemini)**: Root [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md) load automatically. For complex multi-step SPAs, register once manually and share your exact steps/screenshots with the AI for deterministic first-shot accuracy.
 
+---
+
+## Reference Adapters & Official Standalone Derived Projects
+
+`RegisterHub` ships clean with zero hardcoded commercial sites (`demo`, `automation_exercise`, `_template`). Production workflow implementations live in 6 decoupled, 100% self-contained open-source repositories:
+
+| Standalone Project | Architecture & Highlights | Repository |
+| :--- | :--- | :--- |
+| **[TokenRouter Register](https://github.com/waw666waw666/tokenrouter-register)** | **100% Pure Protocol (Zero Browser)** · Pure-Python Cap.js PoW + GoCaptcha solvers + GraphQL/new-api `sk-` minting & live `/v1/models` check | [GitHub](https://github.com/waw666waw666/tokenrouter-register) |
+| **[TokenHarbor Register](https://github.com/waw666waw666/tokenharbor-register)** | **100% Pure Protocol (Zero Browser)** · Next.js Server Action self-healing IDs + Tempmail/IMAP OTP + `:free` consent unlock & live `thk_live_` verification | [GitHub](https://github.com/waw666waw666/tokenharbor-register) |
+| **[Deepgram Register](https://github.com/waw666waw666/deepgram-register)** | Official **$200 USD Free Credits** · reCAPTCHA v2 clearance + pure REST 40-char API key minting | [GitHub](https://github.com/waw666waw666/deepgram-register) |
+| **[100MilionSeek Register](https://github.com/waw666waw666/100milionseek-register)** | **100M Tokens/day Free Allowance** · Turnstile clearance + instant on-page key extraction + referral loop | [GitHub](https://github.com/waw666waw666/100milionseek-register) |
+| **[AMD AI Dev Register](https://github.com/waw666waw666/amd-register)** | Official AMD AI Developer Program · Akamai telemetry parity + OneTrust modal clearance | [GitHub](https://github.com/waw666waw666/amd-register) |
+| **[Coarena Register](https://github.com/waw666waw666/coarena-register)** | **Post-OAuth Pure REST Key Minting** · Session capture + pure protocol terms acceptance & quota check | [GitHub](https://github.com/waw666waw666/coarena-register) |
+
+---
+
+## Community vs Pro Edition (Open-Core)
+
+The open-source Community Edition includes the full zero-dependency Studio UI, autonomous streaming AI Agent, and encrypted built-in Mail & Proxy pools—**100% free for personal research and single-thread workflows**. For high-throughput multi-concurrency, unattended scheduling, and team operations, check **AutoRegister Pro**:
+
+| Capability | RegisterHub Community (Apache 2.0 Free) | AutoRegister Pro Edition |
+| :--- | :--- | :--- |
+| **Studio Workbench, Token Usage & AI Agent** | ✅ Full access (`/usage` dashboard / 3 protocols / 16 tools / 5 skills / adaptive thinking / handoff) | ✅ Full access + 19-tool multi-site orchestration + failover LLM pool |
+| **Built-in Mail & Proxy Pools (Zero Docker)** | ✅ Full access (Outlook / iCloud / IMAP + Static / Residential / API) | ✅ Full access + **Cloudflare Wildcard Catch-all** + **Managed Subscription Kernel** |
+| **Multi-Worker Concurrency (`-c 2 / 4 / 8`)** | ❌ Deterministic single-thread execution only | ✅ **Multi-worker concurrent pool + shared queue** |
+| **Unattended Scheduling & Watermark Refill** | ❌ Manual trigger only | ✅ **Background cron & Key-watermark auto-replenishment scheduler** |
+| **Smart Failure Triage & Soft-Fail Recycle** | ❌ Blackbox logs & screenshots only | ✅ **Auto dead/soft-fail classification + 1-click atomic soft-fail recycling** |
+| **Commercial Captcha API Bridge** | ❌ Offline OpenCV slider + human assist only | ✅ **Native CapSolver / 2Captcha / YesCaptcha REST bridges** |
+| **Alerts & Downstream Gateway Sync** | ❌ Local ledger + CSV / JSON / Bitwarden export only | ✅ **WeCom / Feishu / Telegram / Discord alerts + One-API / New-API / gpt-load export** |
+| **Multi-Auth Patterns & Onboarding** | ✅ 3 clean reference targets (+ 6 standalone OSS repos) | ✅ **3 core auth patterns (REST / OpenCV slider / Clerk OTP) + `_template.py` starter** |
+
+> Personal workflows and single-thread development are fully covered by this free open-source edition. For **AutoRegister Pro** demos, licensing, or team deployment, join our community:  
+> **QQ Group: `1130324020`** ｜ **Discord: [Join Community](https://discord.gg/USnVJ9YQX)**
+
+---
+
+## Advanced Configuration & CLI Reference
+
+<details>
+<summary><b>Expand pool strategies & CLI commands</b></summary>
+
+```bash
+python main.py --web --open                         # Launch Studio Web Workbench (:18886, auto-open browser once ready)
+python main.py --list                               # List discovered site adapters
+python main.py --scaffold my_site --url https://... # Inspect target DOM & generate adapter skeleton
+python main.py --from-har cap.har --site my_site --har-out sites/my_site.py  # Extract protocol skeleton from HAR capture
+python main.py --run my_site --count 1              # Run single-thread execution
+python main.py --run demo --cdp http://127.0.0.1:9222  # Attach external fingerprint browser / Chrome CDP
+python main.py --auto-layout                        # Auto-generate 6 symmetric anti-clipping window presets
+python main.py --demo-layouts --demo-sec 8          # Preview all 6 presets sequentially
+python main.py --calibrate -c 2                     # Interactive window geometry & zoom calibrator
+python main.py export --export bitwarden            # Export vault (bitwarden / csv / json)
+pytest tests/ -q                                    # Run 108 automated tests
+```
+
+</details>
+
+---
+
+## Fork Additions
+
+### Adapters
 | Adapter Key | Target Environment | Technical Characteristics | Primary Evaluation Target |
 | :--- | :--- | :--- | :--- |
-| `demo` | Embedded Base64 Target | Zero-configuration offline pipeline | Rapid 3s runtime environment verification |
-| `quanticdata` | Quantic Data Service | OpenCV edge detection + Bezier kinematics | Local slider puzzle resolution & reactive inputs |
-| `deepgram` | Deepgram Voice AI | Google reCAPTCHA v2 active penetration | $200 USD free credit allowance & API key extraction |
-| `amd` | AMD AI Developer Program | Akamai telemetry parity + OneTrust clearance | Big Tech AI developer registration & token acquisition |
-| `coarena` | Coarena AI Platform | **Post-Google OAuth Protocol Registration & Key Minting** | Demonstrates OAuth session capture, pure REST terms acceptance & instant API key minting |
-| `milionseek` | 100milionseek Platform | **100M Tokens/day Free Compute** + Turnstile Clearance | Instant on-page key generation (no mail verification needed) + referral cascade pool |
-| `automation_exercise` | Standard Benchmark Portal | Multi-stage registration wizard | Complex dropdown cascading & checkbox grids |
 | `aws_quick` | AWS Quick (Amazon Quick Suite) | 3-host Builder ID chain + email OTP + password creation + workspace gate | Detects TES risk blocks, account suspension and payment/phone gates; never treats the account console as success |
 
----
+The `deepgram` / `amd` / `quanticdata` adapters that upstream moved out of the main repo are kept in this fork (switched to `build_mail_client`).
 
-## Standalone Showcase Ecosystem
-
-> **Standalone Decoupling & Reciprocal Funnel Notice**:  
-> For developers interested in automating a **single specific service**, we have decoupled our primary production workflows into **100% self-contained standalone GitHub repositories**.  
-> Each independent repository includes its own Windows `run.bat` launcher, dedicated `main.py` entry point, and embedded runtime engine without requiring the full framework. You can also run them within this unified engine via `python main.py --run <site>`:
-
-| Standalone Project | Key Features & Free Benefits | Repository Direct Link |
-| :--- | :--- | :--- |
-| **[Deepgram Register](https://github.com/waw666waw666/deepgram-register)** | Official **$200 USD Free Credit Allowance** + reCAPTCHA v2 Penetration + Pure REST Protocol Key Extraction | [GitHub Repo](https://github.com/waw666waw666/deepgram-register) |
-| **[100MilionSeek Register](https://github.com/waw666waw666/100milionseek-register)** | **100M Tokens/day Free Allowance** + Turnstile Clearance + Instant Card Key Harvester + Referral Pool | [GitHub Repo](https://github.com/waw666waw666/100milionseek-register) |
-| **[AMD AI Dev Register](https://github.com/waw666waw666/amd-register)** | Official AMD AI Developer Program + Akamai Telemetry Parity + OneTrust Modal Penetration | [GitHub Repo](https://github.com/waw666waw666/amd-register) |
-| **[Coarena Register](https://github.com/waw666waw666/coarena-register)** | **Post-OAuth Pure REST Protocol Key Minting** + Session Capture + Terms Acceptance & Quota Validation | [GitHub Repo](https://github.com/waw666waw666/coarena-register) |
-
----
-
-## Quickstart
-
-### 1. Prerequisites and Installation
-
-```bash
-# Clone the repository
-git clone https://github.com/waw666waw666/RegisterHub.git
-cd RegisterHub
-
-# Install core dependencies
-pip install -r requirements.txt
-
-# Install Playwright browser binaries
-playwright install chromium
-```
-
-### 2. Runtime Environment Diagnostics
-
-Verify host configuration, proxy availability, and dependency health:
-
-```bash
-python main.py doctor
-```
-
-### 3. Baseline Verification
-
-Execute the self-contained offline verification target (requires no network or proxy):
-
-```bash
-python main.py --run demo
-```
-
-Resulting credentials and execution artifacts are written atomically to `results/accounts.txt`.
-
-### 4. AI Agent Collaborative Development (Cursor / Claude Code / Windsurf / Gemini)
-
-RegisterHub is engineered from the ground up for seamless co-development with autonomous AI programming agents. The workspace root includes strictly audited [AGENTS.md](AGENTS.md) and [SETUP_FOR_AI.md](SETUP_FOR_AI.md) agent contracts.
-
-**Prerequisite**: Open the **`RegisterHub`** project folder as the root active workspace in your AI IDE (Cursor, Windsurf, VS Code with Claude Code, or Gemini CLI).
-
-Once loaded into the workspace, you can instruct your AI using either of the two approaches:
-
-#### Method 1: Direct Prompting (Fast & Lightweight)
-Drop the target URL directly into your AI chat:
-```text
-Follow the workspace conventions and AGENTS.md to generate an automated registration adapter for: https://example.com/signup
-```
-The AI reads the root rules, probes DOM elements, scaffolds the adapter, and runs baseline tests automatically.
-
-#### Method 2: Provide Human-Walkthrough Steps (Strongly Recommended & Highest Success Rate)
-For modern multi-step SPAs, onboarding wizards, or sites with interactive challenges, **the most reliable approach is to manually register one account yourself first in your regular browser**.  
-Provide your recorded walkthrough—including URLs, clicked buttons, form inputs, OTP steps, and UI screenshots—directly to the AI:
-```text
-Please follow RegisterHub standards and AGENTS.md to build an automated adapter matching my verified manual workflow:
-Target URL: https://example.com/signup
-
-My manual walkthrough (screenshots attached):
-1. Navigate to signup page, fill in email and password, and click "Create Account";
-2. A Cloudflare Turnstile box appears; click the checkbox to clear;
-3. Check inbox for the 6-digit OTP code and input it into the verification field;
-4. Lands on the dashboard, navigate to "API Keys" in the top-right menu, and click "Create New Key";
-5. Copy the displayed sk-xxxx key.
-
-Please assemble sites/example_site.py according to this exact walkthrough and run a local verification test!
-```
-The AI will precisely map and automate your verified human interaction chain, eliminating guesswork and ensuring production-grade reliability on the first attempt!
-
----
-
-## Email Verification & Mailbox Strategies
-
-Target platforms maintain diverse risk-control rules for signup mailboxes. RegisterHub provides three flexible tiers:
-
-1. **Zero-Email-Verification Targets (Instant Minting)**:
-   - Showcase Target: `100milionseek`
-   - Requires **no verification emails or confirmation links whatsoever**. Enter any standard email format, resolve Turnstile, and the API key is minted directly on the page within 10 seconds.
-
-2. **Session Capture Targets (OAuth Handoff)**:
-   - Showcase Target: `coarena`
-   - Leverages genuine Chrome solely for Google OAuth token acquisition; subsequent terms consent, key minting, and quota validation are executed 100% via background REST protocol.
-
-3. **High-Value / Strict Risk Targets (e.g. Deepgram $200 USD Allowance, AMD)**:
-   - **Default Mode (Public Disposable Email, Automated)**:
-     With `use_disposable_mail: true`, the engine automatically polls tri-channel public APIs (mail.tm, etc.) for 6-digit codes.
-   - **Custom Mailbox Mode (Recommended, 100% Success Guarantee)**:
-     Platforms like Deepgram and AMD dynamically blacklist public temporary email domains. **We strongly recommend supplying your own Outlook, Hotmail, Gmail, or custom domain address** in `config.json` (`"email": "your_email@outlook.com"`). The script automatically completes form submission and reCAPTCHA penetration, prompts for the 6-digit code in the terminal, and guarantees minting of your **$200 USD API key**!
-   - **Remail Paid Mode (trusted Outlook / Gmail domains, automated)**:
-     Set `mail.provider: "remail"` in `config.json` and fill `mail.remail.project_id` (the Remail project matching the target site; the serviceToken only receives mail matching that project's rules), `email_suffix` (e.g. `outlook`) and `service_mode` (`code` short-lived / `purchase` long-lived). The API key is read from env `REMAIL_API_KEY`, falling back to `mail.remail.api_key`. Every mailbox is a paid order; order failures (insufficient balance, out of stock) raise instead of falling back to a fake address.
-     - **Two spend controls**: `max_orders_per_run` (default `1` — a single run buys at most one mailbox; raising it enables automatic address rotation) and `reuse_order` (resume an already-paid order instead of paying twice). Also note `email_suffix` must be a full domain (`icloud.com` / `outlook.com`); a bare `icloud` is rejected upstream as `422 Insufficient inventory`.
-   - **Enterprise MailHub Hub (Advanced)**:
-     Easily integrates with self-hosted MailHub Docker containers, Cloudflare Catch-all Email Routing, or IMAP protocols for multi-worker headless automation.
-
----
-
-## Command Line Interface (CLI)
-
-### Adapter Discovery
-List all registered site adapters and their technical descriptors:
-```bash
-python main.py --list
-```
-
-### Automated Adapter Scaffolding
-Inspect a target registration page and generate a typed adapter skeleton pre-populated with discovered input selectors:
-```bash
-# Analyze target DOM and scaffold adapter skeleton
-python main.py --scaffold target_service --url https://target-service.com/signup
-
-# Execute scaffolded adapter
-python main.py --run target_service
-```
-
-### External CDP Session Attach
-Attach to an already running external browser instance (AdsPower, BitBrowser, or Chrome with `--remote-debugging-port`):
-```bash
-python main.py --run demo --cdp http://127.0.0.1:9222
-```
+### Remail Paid Mailboxes (`mail.provider: "remail"`)
+Fill `mail.remail.project_id` (the Remail project matching the target site; the serviceToken only receives mail matching that project's rules), `email_suffix` and `service_mode` (`code` short-lived / `purchase` long-lived). The API key is read from `REMAIL_API_KEY` first, then `mail.remail.api_key`. Every mailbox is a paid order; an order failure (balance, inventory) raises instead of falling back to a fake address.
+- **Two spend controls**: `max_orders_per_run` (default `1`; raising it enables automatic address rotation when an email is taken) and `reuse_order` (resume an already-paid order). `email_suffix` must be a full domain (`icloud.com` / `outlook.com`); `icloud` is rejected upstream with `422 Insufficient inventory`.
+- Scaffolded and template adapters only place the order once the email field is on screen (`_ensure_mailbox`). `tempmail` / `disposable` / `remail` are built by `core.mail_client.build_mail_client`; `builtin` / `imap` are wired in the adapter's `prepare_identity`.
 
 ### Keep the Browser Open After a Run
-In headful mode, leave the browser window open after the tasks finish (success or failure) so the final page can be inspected; press Enter in the terminal to close it and exit:
 ```bash
 python main.py --run demo --keep-open
 ```
-Or set `"keep_open": true` under `config.json -> browser`. Ignored when `headless=true`.
+Or set `"keep_open": true` under `config.json -> browser`; press Enter in the terminal to close. Ignored when `headless=true`.
 
-### Credential Vault Export
-Export verified account records into standardized credential management formats:
-```bash
-# Bitwarden / 1Password compatible JSON
-python main.py export --export bitwarden
-
-# Standard CSV format
-python main.py export --export csv
-
-# Raw JSON format
-python main.py export --export json
-```
-
----
-
-## Window Sizing and the Camoufox Driver Guard
-
-`config.json -> browser` supports a fixed window size so a launched browser never blankets the desktop or steals focus:
-
+### Browser Engine, Window Size and the Camoufox Driver Guard
 ```json
 "browser": {
   "engine": "camoufox",
@@ -252,58 +304,31 @@ python main.py export --export json
   "window_height": 860
 }
 ```
+- `engine`: `chrome` (default) or `camoufox` (Firefox with native fingerprinting).
+- An explicit `window_width` / `window_height` beats the calibrated layout in `config/window_geometry.json`; without it, headful runs use the calibrated layout, else 1280 x 860. A non-positive value means no explicit size.
+- Authenticated `socks5://` proxies go through a local no-auth relay (`core/proxy_relay.py`).
 
-- Defaults to **1280 x 860**; a non-positive value falls back to the previous "no explicit size" behaviour.
-- Camoufox otherwise generates a random window as large as its spoofed screen; an explicit `window` pins it.
-- The Chrome/Chromium path translates the same settings into `--window-size=W,H` instead of `--start-maximized`.
-
-**Camoufox (Firefox) driver patch**: Playwright's Firefox driver unconditionally reads `pageError.location.url` when serializing an uncaught page error, but Firefox does not always populate `location`. The driver then throws `TypeError` inside its own listener and drops the connection (`Connection closed while reading from the driver`), aborting a healthy run. The defect sits inside the bundled driver, so page scripts cannot suppress it -- apply the one-time local guard:
-
+**Camoufox (Firefox) driver patch**: Playwright's Firefox driver reads `pageError.location.url` unconditionally, Firefox does not always set `location`, and the driver disconnects (`Connection closed while reading from the driver`). Patch it once:
 ```bash
 python tools/patch_firefox_pageerror.py            # apply (idempotent, backs up to .orig)
 python tools/patch_firefox_pageerror.py --check    # report status
 python tools/patch_firefox_pageerror.py --revert   # restore
 ```
-
-A Playwright upgrade overwrites the patch, so the engine self-checks at launch and warns when it needs re-applying.
-
----
-
-## AI Agent Integration (`AGENTS.md`)
-
-RegisterHub is architected for seamless collaboration with autonomous programming agents. The root `AGENTS.md` enforces strict engineering disciplines:
-
-- **Single Concurrency Default**: Enforces deterministic single-threaded execution by default to prevent desktop disruption and IP exhaustion; prompts for concurrency scaling only after sustained success.
-- **Stage-Gate Assertions**: Prohibits arbitrary timeout delays; mandates strict validation of URL mutations, DOM response states, and token persistence.
-- **Zero-Interference Process Lifecycle**: Manages child process trees explicitly via POSIX/Windows hooks, ensuring external user processes and personal browser sessions remain completely untouched.
+A Playwright upgrade overwrites the patch; the engine self-checks at launch and warns.
 
 ---
 
-## Verification & Testing
+## License & Legal Disclaimer
 
-Execute the test suite to validate core heuristics, OpenCV solvers, and code scaffolding:
-
-```bash
-pytest tests/
-```
-
----
-
-## Disclaimer & Legal Notice
-
-1. **License**: This project is licensed under the [Apache License 2.0](LICENSE).
-2. **Legal Disclaimer**: RegisterHub is strictly intended for **authorized security audits, regression test automation, and web standards research**.
-   - **Accessing, downloading, or running this code constitutes unconditional agreement to be bound by the full Legal Disclaimer**;
-   - Mass registration abuse, credential stuffing, scraping protected assets, or circumventing commercial defenses is strictly prohibited;
-   - Users assume all legal risks and responsibilities. The authors accept zero liability for any damages or violations arising from misuse.
-
-> **Full Legal Disclaimer**: [DISCLAIMER.md](DISCLAIMER.md) · [简体中文免责声明](DISCLAIMER.zh.md)
+1. **License**: Released under the [Apache License 2.0](LICENSE).
+2. **Disclaimer**: RegisterHub is strictly designed for **authorized workflow testing, form lifecycle QA, and web standards research**. Abuse, credential stuffing, or unauthorized access is strictly prohibited. Full legal terms: [DISCLAIMER.md](DISCLAIMER.md) · [简体中文免责声明](DISCLAIMER.zh.md).
 
 ---
 
 ## Community & Support
 
-Join our developer community for technical discussions, custom adapter requests, and browser automation best practices:
+If you find RegisterHub useful, please give the repo a **Star** and join our developer community for adapter tips, protocol engineering discussions, and **AutoRegister Pro** updates:
 
-- **Discord Community**: [Join Discord](https://discord.gg/USnVJ9YQX)
-- **QQ Group**: 1130324020
+- **QQ Group**: `1130324020`
+- **Discord**: [https://discord.gg/USnVJ9YQX](https://discord.gg/USnVJ9YQX)
+- **Live Interactive Demo**: [https://waw666waw666.github.io/registerhub-demo/](https://waw666waw666.github.io/registerhub-demo/)

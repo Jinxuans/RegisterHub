@@ -80,7 +80,7 @@ Any session tokens, cookies, debug snapshots, or transient logs produced during 
 
 7.1 All third-party names, trademarks, and logos (including Google, OpenAI, Hugging Face, Deno, Together, Groq, Cloudflare, etc.) are the intellectual property of their respective owners.  
 7.2 Reference to any third-party name or URL is **strictly for descriptive and nominative fair use (identifying target protocol endpoints for interoperability)**.  
-7.3 This project and its authors maintain **zero affiliation, partnership, sponsorship, or endorsement with or by any referenced entity**.
+7.3 Except for official sponsors or ecosystem partners explicitly listed in the repository `README` ("Sponsors" or official partner sections), this project and its authors maintain **zero affiliation, partnership, sponsorship, or endorsement with or by any referenced entity**.
 
 ---
 
@@ -108,7 +108,7 @@ All discussions, issue responses, or code snippets shared by maintainers across 
 
 ### 11. Third-Party Repackaging & Malicious Injection
 
-11.1 **Permanently Free**: This repository is distributed free of charge. Authors never levy software license fees.  
+11.1 **Community Edition Permanently Free & Commercial Support Scope**: The open-source `RegisterHub` Community Edition in this public GitHub repository is permanently free under the Apache License 2.0. Separate commercial licensing or support for `RegisterHub Pro` and official sponsorships explicitly disclosed in the `README` constitute lawful commercial support for project sustainability and do not alter the free, open-source nature of the Community Edition.  
 11.2 **Repackaged Paywalls**: Any third party selling closed-source wrappers, offering commercial botting services, or injecting malicious backdoors into downstream distributions acts solely on their own behalf. Original authors bear zero responsibility for downstream commercial or malicious abuse.
 
 ---

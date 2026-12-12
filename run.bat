@@ -15,7 +15,7 @@ echo           RegisterHub CLI Runner
 echo ======================================================
 echo.
 echo   [1] 运行开箱 Demo 演示 (本地离线靶场)
-echo   [2] 运行 QuanticData 滑块验证测试 (OpenCV 视觉与贝塞尔拟人拖拽)
+echo   [2] 启动 RegisterHub 零依赖 Web 工作台 + AI 直跑 (--web)
 echo   [3] 运行全球通用注册靶场测试 (AutomationExercise 实战)
 echo   [4] 运行系统环境诊断 (Doctor)
 echo   [5] 输入目标网址直接探测 (--url)
@@ -36,8 +36,8 @@ if "%choice%"=="1" (
 )
 if "%choice%"=="2" (
     echo.
-    echo [*] 正在启动 QuanticData 滑块视觉求解测试...
-    python main.py --run quanticdata
+    echo [*] 正在启动 RegisterHub Web 工作台 (http://127.0.0.1:18886)...
+    python main.py --web --port 18886
     pause
     goto MENU
 )
@@ -56,19 +56,22 @@ if "%choice%"=="4" (
 )
 if "%choice%"=="5" (
     echo.
-    set /p target_url="请输入目标注册网址: "
-    python main.py --url %target_url%
+    set "target_url="
+    set /p "target_url=请输入目标注册网址: "
+    python main.py --url "%target_url%"
     pause
     goto MENU
 )
 if "%choice%"=="6" (
     echo.
-    set /p sname="请输入新站点名称 (例如 github / twitter): "
-    set /p surl="请输入目标注册网址 (可选，直接回车跳过): "
+    set "sname="
+    set "surl="
+    set /p "sname=请输入新站点名称 (例如 github / twitter): "
+    set /p "surl=请输入目标注册网址 (可选，直接回车跳过): "
     if "%surl%"=="" (
-        python main.py --scaffold %sname%
+        python main.py --scaffold "%sname%"
     ) else (
-        python main.py --scaffold %sname% --url %surl%
+        python main.py --scaffold "%sname%" --url "%surl%"
     )
     pause
     goto MENU

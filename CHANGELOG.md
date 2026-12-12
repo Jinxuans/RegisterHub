@@ -1,0 +1,96 @@
+# RegisterHub 更新日志 (CHANGELOG)
+
+所有开源社区版的公开版本变更均记录于此。
+
+---
+
+## [v1.5.0] - 2026-12-08（AI 会话分叉回溯、验证码可见性诊断与同出口代理辅助）
+
+### 核心新增
+- **AI Agent 会话分叉、回溯重编与归档检索**：
+  - `core/ai_agent.py`、`web/server.py` 与 `web/studio_bridge.py` 新增会话置顶（`pinned`）、归档收纳（`archived`）、标签（`tags`）、关键词搜索与多维排序（`?q=&sort_by=&include_archived=`）；
+  - 新增从任意消息节点分叉独立新会话（`POST /api/agent/sessions/{id}/fork`）与从用户消息节点回溯重编（`POST /api/agent/sessions/{id}/rewind`），并在 Web Studio 对话页配套回合大纲与快捷菜单。
+- **黑匣子 HTML 报错提取与探测器双通道分流**：
+  - `tool_read_failures` 新增 `_extract_html_error_clues()`，自动剥离 `head/script/style` 并提取黑匣子 HTML 弹窗告警（`page_alerts`）与可见正文尾部；
+  - `core/inspector.py` 与 `tool_probe_url` 新增 `DOM_CAPTCHA_SCANNER_JS`、`classify_captcha_visibility()`（区分 `visible_challenge` / `visible_widget` / `invisible` / `script_only`）与 `classify_route_advice()`（`fast` 与 `guarded` 双通道建议）；
+  - `tool_read_adapter` 新增 `keyword` 关键词上下文搜索。
+- **公网上游代理解析与同出口打码字段工具**：
+  - `core/solver.py` 新增纯标准库 `public_ip_of_host()`、`resolve_public_upstream()` 与 `build_solver_proxy_fields()`，用于 DoH 公网 A 记录解析与同出口代理字段转换。
+- **公共演示站同步**：同步更新在线交互演示站（`registerhub-demo`）至 `v1.5.0`，完整支持会话归档筛选、标签检索、分叉（`/fork`）、回溯（`/rewind`）及新版回合大纲界面。
+
+### 质量验证
+- 新增 5 项功能回归测试，全量 `pytest tests/ -q` **108/108 通过**（含纯标准库导入门禁）。
+
+---
+
+## [v1.4.0] - 2026-11-30（全端中英文双语自动切换、AI 流式死循环熔断与稳定性加固）
+
+### 核心新增
+- **全量中英文双语界面（自动识别 + 顶栏一键热切）**：
+  - Web Studio 首次打开自动按浏览器语言（`navigator.language`）呈现简体中文或英文界面（零首屏闪烁），右上角新增 `中 / EN` 一键热切按钮（0px 位移、不刷页面、不中断当前会话），偏好弹窗同步提供 `跟随浏览器 / 简体中文 / English` 三态持久化开关；
+  - 覆盖全部页面、侧边栏、命令面板、聚光灯向导、登录页、内置双池（含 ProxyLane 预设）、Token 消耗看板与弹窗提示，并同步更新在线交互演示站（`registerhub-demo`）全套 44 个模拟接口与 SSE 流式回复双语支持。
+- **AI Agent 流式死循环熔断与断流自动续跑（纯 Python 标准库）**：
+  - 新增零外部依赖 `core/stream_loop_guard.py` 接入 OpenAI Chat / Anthropic Messages / OpenAI Responses 三协议流式读取，实时识别闭合标签风暴、尾句复读与思考膨胀并秒级熔断释放连接，同时自动剥离跨轮历史 `reasoning_content` 防止污染后续轮次；
+  - 会话循环捕获 `loop_aborted` 后下发临时 `stream_reset` 并自动轻推重试（最多 3 次，不写脏历史、不断 `/goal`），中途可重试网络断流支持指数退避自动续跑（`3s -> 7s -> 15s`），单渠道首 token 前瞬态 SSL/EOF 断连支持 `0.8s -> 2.0s -> 4.0s` 最多 3 次退避重试（绝不重试 4xx 或手动停止）。
+- **Studio 对话交互细节打磨**：
+  - 用户消息气泡新增「复制」与「编辑」按钮（一键回填修改指令并保留 `/goal` 前缀）、持久化忙碌期排队/纠偏模式、修复思考强度弹窗首次展开横向滑入动画。
+- **人机验证防误点与 OAuth 异常跳转中止**：
+  - `core/solver.py` / `core/pilot.py` 跳过不可见 reCAPTCHA、零尺寸组件与疑似 GitHub/Google/Microsoft/Apple OAuth 登录按钮，新增自定义 `turnstile-token` 隐藏域支持与点击冷却（5s），命中异常 OAuth 跳转立即中止轮询。
+
+### 质量验证
+- 新增 31 项稳定性回归测试，全量 `pytest tests/ -q` **103/103 通过**（含纯标准库导入门禁）。
+
+---
+
+## [v1.3.2] - 2026-11-30（ProxyLane 原生住宅代理预设与文档规范更新）
+
+### 新增与更新
+- **内置代理池原生集成 ProxyLane 住宅预设**：在 Studio「代理池 ➔ 添加代理 ➔ 动态住宅网关」新增 `ProxyLane` 开箱即用模板，支持 `us / eu / asia.gw.proxylane.dev:10000` 网关地址自动生成按次隔离的 Sticky Session 独立出口 IP，同步补全后端模板解析与在线演示站预设。
+- **官方赞助支持展示与免责声明边界对齐**：在中英文 README 新增亮暗主题自适应 ProxyLane 赞助支持栏位及社区首单 8 折码 `REGHUB20`，并同步修订中英文 `DISCLAIMER` 第 7.3 条与第 11.1 条，明确开源社区版永久免费边界、官方赞助合作与商业版授权声明。
+
+---
+
+## [v1.3.1] - 2026-11-28（门面与体验全面打磨）
+
+### 修复与增强
+- **修复 `/api/services/proxies/import` 兼容桥接**：将旧代理批量导入路由桥接至内置加密代理池（`BuiltinProxyStore`），彻底消除 404 断链。
+- **统一全链路版本号**：`core.__version__`、`/health`、`/api/meta`、`/api/console/meta` 及在线演示站统一对齐当前发布版本。
+- **零竞态自动拉起浏览器（`--web --open`）**：新增轻量免鉴权 `GET /health` 探针，`run_web.bat` / `run_web.sh` 升级为调用 `python main.py --web --open`，等待本地 `/health` 返回 HTTP 200 后再打开浏览器，彻底告别低配机盲等误弹“无法访问”。
+- **补齐 CLI `--from-har` 协议提炼入口**：支持命令行直接解析浏览器导出的 `.har` 文件并输出纯协议骨架（`python main.py --from-har cap.har --site my_site --har-out sites/my_site.py`）。
+- **文档与实景图全面刷新**：更新中英文 README（补齐 Token 消耗看板、自适应思考条、脱敏接力单与最新 72 项测试数据），刷新新版仪表盘与独立单屏 Token 消耗实景截图，并新增本 `CHANGELOG.md`。
+
+---
+
+## [v1.3.0] - 2026-11-27（独立单屏「Token 消耗」看板与永久小时账本）
+
+### 核心新增
+- **独立单屏「Token 消耗」全景看板（`/usage`）**：提升至左侧「资源与资产」一级菜单，桌面端锁定单屏零外层滚动，支持 `24h / 近 7 天 / 近 30 天 / 全部`、`按日 / 按时`、`Token 量 / 参考费用 / 调用次数` 与按渠道/模型双向交叉筛选；内置分层堆叠柱状图、缓存省流测算、近 12 周 GitHub 风格日历热力图、按模型/渠道/会话多维排行、一键跳往调用日志过滤与 CSV / JSON 导出。
+- **永久小时级用量账本（`core/llm_usage.py`）**：基于跨进程文件锁 + `.tmp` 原子替换落盘 `results/llm_usage_hourly.json`，支持按字节偏移游标自动增量回填历史 `results/llm_calls.jsonl`，不受调用日志上限与重启影响。
+- **仪表盘新增第 4 卡「LLM Token 消耗 (7日)」**：实时展示近 7 日总 Token、今日增量、缓存命中率与省流估算，点击直达 `/usage`。
+
+---
+
+## [v1.2.1] - 2026-11-27
+
+- 还原视窗标定台原版 6 色半透明彩色玻璃叠层质感。
+
+---
+
+## [v1.2.0] - 2026-11-27
+
+- **按厂商原生能力自适应的思考强度条与渠道实测**：支持 OpenAI GPT-5 / Claude / Gemini / DeepSeek / Qwen / GLM 原生思考档位自动适配与一键探测缓存。
+- **脱敏接力单与单渠道凭据导出**：支持 AI 会话一键生成脱敏接力单（含脱敏统计）与导入续跑，支持单渠道 URL / Key 导出。
+- 优化 AI 对话会话顶栏窄屏排布与思考块紧凑尺寸；修复社区版思考能力探测参数名、本地端点判定与成号判定边界缺陷。
+
+---
+
+## [v1.1.0] - 2026-11-26
+
+- 完整开放零 Docker **内置加密邮箱池**（Outlook OAuth2 / iCloud 链接 / 通用 IMAP + 工业级验证码提取）与 **内置代理池**（静态 / 动态住宅网关 / API 提取源 + IP 纯净度打分）。
+- AI Agent 升级至 16 项实战工具 + 5 套可编辑 Skills，支持 `/goal`、`/btw`、`/compact`、排队纠偏、步级检查点回滚与安全审批护栏。
+
+---
+
+## [v1.0.0 ~ v1.0.4] - 2026-11-24 ~ 2026-11-26
+
+- 发布零依赖 Studio 可视化工作台（`:18886`）、三协议流式 AI 对话、离线 OpenCV 拼图滑块、跨分辨率 6 套视窗标定与开源纯前端在线演示站。
