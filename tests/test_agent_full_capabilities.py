@@ -418,7 +418,7 @@ def test_new_community_tools_checkpoints_guards_and_config_migration(isolated_en
     )
     st, cfg_res = _http_json(base_url, "GET", "/api/agent/config")
     assert st == 200
-    assert len(cfg_res["available_tools"]) == 16
+    assert len(cfg_res["available_tools"]) == 21  # 16 个原有 + 5 个开发期工具（写码/台账/会话/命令）
     enabled = set(cfg_res["agent"]["enabled_tools"])
     assert "patch_adapter" in enabled
     assert "read_core_file" in enabled

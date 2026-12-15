@@ -34,6 +34,10 @@ jobs:
           pip install -r requirements.txt
           pip install "pytest>=7.0.0,<10.0.0"
 
+      - name: 文件头 BOM 门禁（BOM 会让 ast.parse 类检查误红）
+        run: |
+          python -c "import pathlib,sys; fs=[p for p in pathlib.Path('.').rglob('*.py') if p.is_file() and p.read_bytes().startswith(b'\xef\xbb\xbf')]; print(chr(10).join(map(str,fs))); sys.exit(1 if fs else 0)"
+
       - name: Install Chromium for browser-backed tests
         run: python -m playwright install --with-deps chromium
 

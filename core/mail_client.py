@@ -28,6 +28,7 @@ Provider capability matrix (verified live):
 """
 import os
 import re
+import functools
 import time
 import secrets
 import uuid
@@ -301,6 +302,18 @@ _BACKENDS: Tuple[Callable[..., Any], ...] = (
 )
 
 
+# 等信统一计时：站点适配器直接调这两个方法，必须在这里打点，否则拿不到 wait_mail 数据。
+def _timed_mail_wait(fn):
+    @functools.wraps(fn)
+    def _wrapper(*args, **kwargs):
+        from core.stages import stage_timer
+
+        with stage_timer("wait_mail"):
+            return fn(*args, **kwargs)
+
+    return _wrapper
+
+
 class DisposableMailClient:
     """
     Zero-config temporary mailbox with automatic provider failover.
@@ -398,6 +411,7 @@ class DisposableMailClient:
 
     # -- polling -----------------------------------------------------------
 
+    @_timed_mail_wait
     def poll_for_verification_code(
         self,
         timeout_secs: int = 120,
@@ -445,6 +459,7 @@ class DisposableMailClient:
 
         return None
 
+    @_timed_mail_wait
     def poll_for_verification_link(
         self,
         timeout_secs: int = 120,

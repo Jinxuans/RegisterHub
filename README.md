@@ -11,7 +11,7 @@
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-3776ab.svg?style=flat-square&logo=python&logoColor=white" alt="Python Version"></a>
   <a href="https://playwright.dev/"><img src="https://img.shields.io/badge/Playwright-Engine-2EAD33.svg?style=flat-square&logo=playwright&logoColor=white" alt="Playwright"></a>
   <a href="tests/"><img src="https://img.shields.io/badge/Tests-108%20Passing-brightgreen.svg?style=flat-square" alt="Tests"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Release-v1.5.0-0969da.svg?style=flat-square" alt="Release"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Release-v1.5.5-0969da.svg?style=flat-square" alt="Release"></a>
   <a href="https://waw666waw666.github.io/registerhub-demo/"><img src="https://img.shields.io/badge/Live%20Demo-在线交互演示-10b981.svg?style=flat-square" alt="Live Demo"></a>
   <a href="#开发者社区与交流"><img src="https://img.shields.io/badge/QQ%20交流群-1130324020-12B7F5.svg?style=flat-square&logo=tencentqq&logoColor=white" alt="QQ Group"></a>
   <a href="https://discord.gg/USnVJ9YQX"><img src="https://img.shields.io/badge/Discord-加入社区-5865F2.svg?style=flat-square&logo=discord&logoColor=white" alt="Discord"></a>
@@ -273,6 +273,29 @@ RegisterHub/
 
 ---
 
+## 免费过盾与跑后体检（v1.5.2+）
+
+遇到 **Turnstile / reCAPTCHA / Cloudflare 5 秒盾**，不用付费打码：真机过盾拿票，再切回纯协议提交。
+
+```python
+from core.ticket import detect_captcha_widget, grab_ticket
+
+info = detect_captcha_widget("https://site.test/signup", proxy=proxy_dict)
+if info["recommendation"] == "ticket":
+    t = grab_ticket("https://site.test/signup", proxy=proxy_dict)   # token / cf_clearance / ua / cookies
+```
+
+判据：`ticket`（有盾，可取票）/ `request-fingerprint`（无盾但表单正常 → 闸在服务端，取票无用）/
+`none`（多半不是被拦页面）。细节见 [docs/HYBRID_TICKETING.md](docs/HYBRID_TICKETING.md)。
+
+**跑后体检**：每号自动写 `results/metrics.jsonl`（含 `attempt` / `wait_mail` 阶段耗时），
+每批结束追加 `results/batch_summary.jsonl`（成号率 / 均耗 / p95 / wait_mail p95 / 失败分布），
+并在日志打印一行「批次体检」。判读方法见 [docs/CALIBRATION_NOTES.md](docs/CALIBRATION_NOTES.md)。
+
+**住宅硬过滤**：`"proxy": {"residential_only": true}` 开启后只使用住宅条目；
+池里没有住宅会**直接报错**，不会静默退回机房 IP（机房 IP 在部分站是 100% 403）。
+
+---
 ## 进阶配置与 CLI 命令速查
 
 <details>

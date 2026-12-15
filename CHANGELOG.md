@@ -20,6 +20,109 @@
 
 ---
 
+## [v1.5.5] - 2026-12-15（开发期权限包：受控写码 / 台账追加 / 会话直读 / 白名单命令）
+
+### 新增能力（5 个 Agent 工具，工具总数 16 → 21）
+- **`write_core_file`**：受控写入 `core/*.py`、`tests/*.py`、`scripts/*.py`、`docs/*.md|json`、`scratch/**`、`.github/workflows/*.yml`、`bin/*.ps1` 与根级工程文件；
+  写 `.py` 前做语法编译校验，覆写前自动留 `.bak`，原子落盘。
+- **`patch_core_file`**：定点替换（同一白名单），命中多处需 `replace_all`，改完重新编译校验，语法错误直接拒绝。
+- **`append_ledger`**：只允许向 `results/**/*.txt|jsonl` **追加**，跨进程加锁、自动去重、绝不覆盖。
+- **`read_session_transcript`**：按 `session_id` 直读会话完整对话（分页 + 关键字），不必翻 `results/agent_sessions`。
+- **`run_dev_command`**：白名单命令 python/pytest/git/node/pnpm/npm/npx；不开 shell（拒绝管道与重定向），`git push/remote/clean/reset` 明确禁止。
+
+### 仍然永久禁写（红线）
+- `core/ai_agent.py`（工具自身）、`data/`（内置池 SQLite）、`config/`、`results/` 整文件覆盖；
+- `AGENTS.md` 类红线文档；根目录除白名单外的文件。
+
+### 质量
+- 新增 `tests/test_dev_tools.py` 21 项（写入/备份/语法校验/越权拦截/补丁唯一性/台账去重/会话分页/命令白名单）；
+- 工具数量规格锁同步 16 → 21；全量 `pytest tests/ -q`：**159 passed**。
+
+---
+## [v1.5.4] - 2026-12-15（熔断接线 + 批次体检）
+
+### 新增
+- **同参数熔断真正接线**：`_execute_tool_call_guarded()` 包住唯一工具分发点；
+  同工具 + 同参数 + **同适配器源码指纹**，30 分钟内失败 3 次即拒绝原样重试，
+  返回「改参数 / 换出口 / 换站」的下一步。
+  - 熔断键混入 `sites/<name>.py` 的 sha → **改完脚本重跑不会被误熔断**；
+  - `REGISTER_FAILURE_GUARD=0` 可整体关闭；熔断器异常一律降级为原逻辑。
+- **批次体检 `core/run_summary.py`**：每批结束汇总 `results/metrics.jsonl`，
+  追加 `results/batch_summary.jsonl` 并在日志打印一行「批次体检」：
+  成号率 / 均耗 / p50 / p95 / `wait_mail` p95（全部与仅成功）/ 失败原因 Top5。
+  - 没有 `wait_mail` 数据时会明确提示「失败多发生在收信前」，避免误判邮件系统。
+
+### 文档
+- README 增加「免费过盾与跑后体检」一节（取票判据、metrics 判读、`residential_only` 行为）；
+- README_EN 同步一句指引。
+
+### 质量
+- 新增 `tests/test_guard_and_summary.py` 8 项（阈值熔断不再执行 / 环境变量关闭 /
+  代码指纹变化重置 / 成功清零 / 摘要统计 / 无数据安全 / 摘要落盘与日志 / 无 wait_mail 提示）；
+- 全量 `pytest tests/ -q`：**138 passed**。
+
+---
+## [v1.5.3] - 2026-12-14（阶段耗时 + 住宅硬过滤）
+
+### 新增
+- **阶段耗时 `core/stages.py`**（轻量、无依赖）：线程隔离收集器 + `stage_timer` +
+  `record_metric()`；Runner 每号自动 append `results/metrics.jsonl`，含
+  `attempt` 与 `wait_mail` 两段。
+  - `mail_client.poll_for_verification_code / poll_for_verification_link` 已打点，
+    所以「失败号是不是在等信上白等」一眼可见；
+  - 埋点异常一律吞掉，绝不阻断跑号。
+- **住宅硬过滤 `proxy.residential_only`**：开启后只用住宅条目，池里没有住宅就**报错**而不是
+  静默退回机房；`_select_runtime_entries()` 为纯函数便于测试。
+
+### 为什么是这两个
+- 阶段耗时解决「假失败不可诊断」：没有 `wait_mail` 数据时，窗口长短只能靠猜；
+- 住宅过滤解决「机房 IP 100% 403」：只排序不硬过滤救不了这类站（实测过）。
+
+### 质量
+- 新增 `tests/test_stages_and_residential.py` 9 项（累加 / 异常记账 / 线程隔离 /
+  指标落盘 / 落盘失败不抛 / 住宅过滤三分支 / 默认不过滤）；全量 `pytest tests/ -q`：**130 passed**。
+
+---
+## [v1.5.2] - 2026-12-14（混合取票 + 盾存在性探测）
+
+### 新增
+- **`core/ticket.py`**：两个独立入口，纯 Python、无新增依赖（优先 Patchright / 回退 Playwright，优先真 Chrome）：
+  - `detect_captcha_widget(url)`：判断页面是否存在可取票的人机盾，返回
+    `ticket / request-fingerprint / none` 三分支建议 + `markers` + `sitekey`；
+    **带 SPA 沉降轮询**（首屏盾是后挂的，不轮询会误判无盾）；
+  - `grab_ticket(url)`：真机过盾取 `token` / `cf_clearance` / `cookies` / `ua`，
+    拿不到就 `ok=false`（fail-closed，绝不当成功）。
+- `docs/HYBRID_TICKETING.md`：判据、调用示例、协议侧三件套（UA / Cookie / token）、
+  四条硬约束（票绑 IP / 绑 UA / 300s / 一票一次）、通道优先级。
+
+### 实测依据
+- 2026-12-14 对真实站（otari）验证：先探测得 `turnstile=True → ticket`，
+  再取票拿到 794 字符 Turnstile token（20.7s，住宅出口），证明纯协议 403 可用取票破解；
+- 同一站不加沉降轮询时会误判 `none`，因此轮询是必需项而不是优化项。
+
+### 质量
+- 新增 `tests/test_ticket.py` 7 项（三分支建议 / SPA 轮询 / token 路径 / 仅 clearance /
+  fail-closed 等）；全量测试见发布记录。
+
+---
+## [v1.5.1] - 2026-12-14（同参数熔断 + 实测校准笔记 + CI BOM 门禁）
+
+### 新增
+- **同参数重复失败熔断** `core/failure_guard.py`：同工具 + 同参数 + 同代码指纹，
+  30 分钟内失败 3 次即拒绝原样重试，并给出「改参数 / 换出口 / 换站」的下一步；
+  熔断键混入适配器 sha，改完脚本重跑不会误熔断。本版以**可接入模块**形式提供，
+  由上层调度按需包装（开源版未强制接线，避免影响既有跑号路径）。
+- `docs/CALIBRATION_NOTES.md`：26 个真实号得到的可复用数值——等信窗口 P95 9.2s → 30s、
+  住宅出口 vs 机房出口的成功率差距（0/12 → 全成）、IP 中枢挂掉时的日志特征、失败形态统计。
+
+### 工程
+- CI 增加「文件头 BOM 门禁」：`*.py` 带 BOM 会让 `ast.parse` 类检查误红，提交即拦。
+
+### 质量
+- 新增 `tests/test_failure_guard.py` 6 项（阈值 / 成功清零 / 参数独立 / 键序 / 代码指纹 / 窗口过期）。
+
+---
+
 ## [v1.5.0] - 2026-12-08（AI 会话分叉回溯、验证码可见性诊断与同出口代理辅助）
 
 ### 核心新增

@@ -296,7 +296,7 @@ def test_settings_config_and_agent_builtin_tools(tmp_path, monkeypatch):
         st, acfg = _req_json("GET", f"{base}/api/agent/config")
         assert st == 200
         tool_names = {t["name"] for t in acfg["available_tools"]}
-        assert len(tool_names) == 16
+        assert len(tool_names) == 21  # 16 个原有 + 5 个开发期工具
         assert "manage_builtin_mail" in tool_names
         assert "manage_builtin_proxies" in tool_names
 
