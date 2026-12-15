@@ -30,6 +30,10 @@ scratch/
 /probe_*.py
 /inspect_*.py
 
+# omp 项目专属配置的本地运行态/凭据（绝不进版本库）
+.omp/agent/
+.omp/.env
+
 # 虚拟环境与 IDE
 .venv/
 env/

@@ -1,0 +1,18 @@
+# RegisterHub 项目专属 omp 配置
+# 仅在仓库根目录启动的 omp 会话生效，不修改宿主机全局 ~/.omp/agent/config.yml。
+# 模型/鉴权仍由宿主机全局 agent 目录提供，凭据不进入本仓库。
+
+# 模型选择器切换角色时只写入本项目 .omp/config.yml，不污染全局配置
+modelRoleStorage: project
+
+# 技能不隔离：沿用默认技能发现（项目 .omp/skills 与宿主机用户级技能同时可用）
+
+# 上下文不隔离：沿用默认上下文文件发现（宿主机用户级与项目级 context 同时可用）
+
+# 关闭自动学习与自动记忆，避免在本仓库会话中向宿主机生成派生产物
+autolearn:
+  enabled: false
+memory:
+  backend: off
+modelRoles:
+  task: mdkj/deepseek-v4.1-flash:high
